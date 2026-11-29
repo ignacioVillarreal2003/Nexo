@@ -1,0 +1,73 @@
+{
+	email {$ACME_EMAIL}
+	admin off
+}
+
+{$SITE_ADDRESS} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	request_body {
+		max_size 2MB
+	}
+
+	# Solo /<prefijo>/api/* llega a una API. /actuator, la documentación y las claves quedan adentro, y las
+	# pantallas de la app que se llaman igual que un prefijo (/topics, /notifications) siguen funcionando.
+	@auth path /auth/api/*
+	handle @auth {
+		uri strip_prefix /auth
+		reverse_proxy authentication-api:8090
+	}
+	@notifications path /notifications/api/*
+	handle @notifications {
+		uri strip_prefix /notifications
+		reverse_proxy notification-api:8091 {
+			# Avisos en vivo (server-sent events): sin acumular la respuesta.
+			flush_interval -1
+		}
+	}
+	@topics path /topics/api/*
+	handle @topics {
+		uri strip_prefix /topics
+		reverse_proxy topic-api:8092
+	}
+	@subscriptions path /subscriptions/api/*
+	handle @subscriptions {
+		uri strip_prefix /subscriptions
+		reverse_proxy subscription-api:8093
+	}
+	@contents path /contents/api/*
+	handle @contents {
+		uri strip_prefix /contents
+		reverse_proxy content-api:8094
+	}
+	@deliveries path /deliveries/api/*
+	handle @deliveries {
+		uri strip_prefix /deliveries
+		reverse_proxy delivery-api:8095
+	}
+	@collector path /collector/api/*
+	handle @collector {
+		uri strip_prefix /collector
+		reverse_proxy collector-api:8097
+	}
+
+	# La aplicación Angular.
+	handle {
+		root * /srv
+		encode zstd gzip
+
+		# Con hash en el nombre se pueden guardar para siempre; el resto se revalida en cada visita.
+		@hashed path_regexp \-[A-Za-z0-9_\-]{8}\.(js|css)$
+		header Cache-Control no-cache
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+		try_files {path} /index.html
+		file_server
+	}
+}

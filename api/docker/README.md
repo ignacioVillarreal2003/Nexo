@@ -1,5 +1,7 @@
 # Nexo — Stacks de Docker
 
+> Estos composes son **solo para desarrollo**. Para producción usá [`prod/`](prod/README.md).
+
 Todos los `docker-compose` de la plataforma viven acá, separados por responsabilidad y unidos por una red externa de Docker (`nexo`). Los puertos del host son distintos de los de Lumen, así que las dos plataformas pueden correr a la vez.
 
 | Archivo | Contenido | Puertos del host |

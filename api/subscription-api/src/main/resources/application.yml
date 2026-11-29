@@ -82,6 +82,8 @@ server:
     include-message: never
 
 nexo:
+  audit:
+    retention: ${AUDIT_LOG_RETENTION:365d}
   security:
     jwt:
       json-web-key-set-uri: ${JWT_JSON_WEB_KEY_SET_URI:}

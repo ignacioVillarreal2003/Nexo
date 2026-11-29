@@ -1,0 +1,71 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+# La contraseña sale de MONITORING_PASSWORD (secreto de Docker), nunca queda escrita acá.
+scrape_configs:
+  - job_name: authentication
+    metrics_path: /actuator/prometheus
+    basic_auth: &monitoring
+      username: prometheus
+      password_file: /run/secrets/monitoring_password
+    static_configs:
+      - targets: ['authentication-api:8090']
+        labels: {service: authentication}
+
+  - job_name: notification
+    metrics_path: /actuator/prometheus
+    basic_auth: *monitoring
+    static_configs:
+      - targets: ['notification-api:8091']
+        labels: {service: notification}
+
+  - job_name: topic
+    metrics_path: /actuator/prometheus
+    basic_auth: *monitoring
+    static_configs:
+      - targets: ['topic-api:8092']
+        labels: {service: topic}
+
+  - job_name: subscription
+    metrics_path: /actuator/prometheus
+    basic_auth: *monitoring
+    static_configs:
+      - targets: ['subscription-api:8093']
+        labels: {service: subscription}
+
+  - job_name: content
+    metrics_path: /actuator/prometheus
+    basic_auth: *monitoring
+    static_configs:
+      - targets: ['content-api:8094']
+        labels: {service: content}
+
+  - job_name: delivery
+    metrics_path: /actuator/prometheus
+    basic_auth: *monitoring
+    static_configs:
+      - targets: ['delivery-api:8095']
+        labels: {service: delivery}
+
+  - job_name: ai
+    metrics_path: /metrics
+    basic_auth: *monitoring
+    static_configs:
+      - targets: ['ai-api:8096']
+        labels: {service: ai}
+
+  - job_name: collector
+    metrics_path: /metrics
+    basic_auth: *monitoring
+    static_configs:
+      - targets: ['collector-api:8097']
+        labels: {service: collector}

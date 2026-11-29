@@ -1,0 +1,354 @@
+# Producción en un solo servidor. Solo la web publica puertos (80 y 443): TLS y reparto hacia las APIs.
+# No hay valores por defecto para los secretos: sin .env completo el stack no arranca. Ver README.md.
+name: nexo-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-service: &service
+  restart: unless-stopped
+  logging: *logging
+  security_opt:
+    - no-new-privileges:true
+
+x-java-env: &java-env
+  SPRING_PROFILES_ACTIVE: prod
+  DB_USERNAME: ${POSTGRES_USER:?}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?}
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  KAFKA_TOPIC_REPLICAS: "1"
+  JWT_JSON_WEB_KEY_SET_URI: http://authentication-api:8090/.well-known/json-web-key-set.json
+  JWT_ISSUER: nexo-authentication
+  CORS_ALLOWED_ORIGINS: ${PUBLIC_URL:?}
+  # Solo la web puede decir cuál es la IP del cliente (X-Forwarded-For).
+  TRUSTED_PROXIES: "172[.]31[.]250[.]10"
+  MONITORING_USERNAME: prometheus
+  MONITORING_PASSWORD: ${MONITORING_PASSWORD:?}
+  TRACING_ENABLED: "false"
+
+x-redis-env: &redis-env
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+
+services:
+  # ------------------------------------------------------------------ datos (sin salida ni puertos)
+  postgres:
+    <<: *service
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits: { cpus: "1.50", memory: 768M }
+    networks: [data]
+
+  redis:
+    <<: *service
+    image: redis:7-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+    networks: [data]
+
+  # Un solo nodo, sin autenticación: solo es alcanzable desde la red interna "data".
+  kafka:
+    <<: *service
+    image: confluentinc/cp-kafka:7.4.10
+    environment:
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID:?}
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 1024M }
+    networks: [data]
+
+  backup:
+    <<: *service
+    image: pgvector/pgvector:pg17
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:?}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    entrypoint: ["bash", "/backup.sh"]
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      postgres: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+    networks: [data]
+
+  # ------------------------------------------------------------------ APIs
+  authentication-api:
+    <<: *service
+    build: ../../authentication-api
+    environment:
+      <<: [*java-env, *redis-env]
+      DB_URL: jdbc:postgresql://postgres:5432/nexo_authentication
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?}
+      JWT_PREVIOUS_PUBLIC_KEYS: ${JWT_PREVIOUS_PUBLIC_KEYS:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-true}
+      ADMIN_SEED_ENABLED: ${ADMIN_SEED_ENABLED:-false}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      COLLECTOR_SERVICE_CLIENT_SECRET: ${COLLECTOR_SERVICE_CLIENT_SECRET:?}
+      CONTENT_SERVICE_CLIENT_SECRET: ${CONTENT_SERVICE_CLIENT_SECRET:?}
+      DELIVERY_SERVICE_CLIENT_SECRET: ${DELIVERY_SERVICE_CLIENT_SECRET:?}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "1.50", memory: 1024M }
+    networks: [edge, data]
+
+  notification-api:
+    <<: *service
+    build: ../../notification-api
+    environment:
+      <<: [*java-env, *redis-env]
+      DB_URL: jdbc:postgresql://postgres:5432/nexo_notification
+      FRONTEND_BASE_URL: ${PUBLIC_URL:?}
+      EMAIL_ENABLED: ${EMAIL_ENABLED:-true}
+      EMAIL_FROM: ${EMAIL_FROM:?}
+      MAIL_HOST: ${MAIL_HOST:?}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    depends_on:
+      authentication-api: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 768M }
+    networks: [edge, data]
+
+  topic-api:
+    <<: *service
+    build: ../../topic-api
+    environment:
+      <<: [*java-env, *redis-env]
+      DB_URL: jdbc:postgresql://postgres:5432/nexo_topic
+    depends_on:
+      authentication-api: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 768M }
+    networks: [edge, data]
+
+  subscription-api:
+    <<: *service
+    build: ../../subscription-api
+    environment:
+      <<: *java-env
+      DB_URL: jdbc:postgresql://postgres:5432/nexo_subscription
+      TOPIC_SERVICE_BASE_URL: http://topic-api:8092
+      DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-America/Argentina/Buenos_Aires}
+    depends_on:
+      authentication-api: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 768M }
+    networks: [edge, data]
+
+  content-api:
+    <<: *service
+    build: ../../content-api
+    environment:
+      <<: *java-env
+      DB_URL: jdbc:postgresql://postgres:5432/nexo_content
+      AUTHENTICATION_SERVICE_BASE_URL: http://authentication-api:8090
+      AUTHENTICATION_SERVICE_CLIENT_ID: c0000000-0000-0000-0000-000000000002
+      AUTHENTICATION_SERVICE_CLIENT_SECRET: ${CONTENT_SERVICE_CLIENT_SECRET:?}
+      AI_SERVICE_BASE_URL: http://ai-api:8096
+    depends_on:
+      authentication-api: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 768M }
+    networks: [edge, data]
+
+  delivery-api:
+    <<: *service
+    build: ../../delivery-api
+    environment:
+      <<: *java-env
+      DB_URL: jdbc:postgresql://postgres:5432/nexo_delivery
+      AUTHENTICATION_SERVICE_BASE_URL: http://authentication-api:8090
+      AUTHENTICATION_SERVICE_CLIENT_ID: c0000000-0000-0000-0000-000000000003
+      AUTHENTICATION_SERVICE_CLIENT_SECRET: ${DELIVERY_SERVICE_CLIENT_SECRET:?}
+      SUBSCRIPTION_SERVICE_BASE_URL: http://subscription-api:8093
+      TOPIC_SERVICE_BASE_URL: http://topic-api:8092
+      CONTENT_SERVICE_BASE_URL: http://content-api:8094
+      COLLECTOR_SERVICE_BASE_URL: http://collector-api:8097
+    depends_on:
+      authentication-api: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 768M }
+    networks: [edge, data]
+
+  # No se publica hacia afuera: solo la usan otros servicios.
+  ai-api:
+    <<: *service
+    build: ../../ai-api
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      JWKS_URL: http://authentication-api:8090/.well-known/json-web-key-set.json
+      JWT_ISSUER: nexo-authentication
+      MONITORING_USERNAME: prometheus
+      MONITORING_PASSWORD: ${MONITORING_PASSWORD:?}
+      DOCS_ENABLED: "false"
+      LOG_JSON: "true"
+    depends_on:
+      authentication-api: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "2.00", memory: 2048M }
+    networks: [edge]
+
+  collector-api:
+    <<: *service
+    build: ../../collector-api
+    environment:
+      CORS_ALLOWED_ORIGINS: ${PUBLIC_URL:?}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      AUTHENTICATION_SERVICE_BASE_URL: http://authentication-api:8090
+      AUTHENTICATION_SERVICE_CLIENT_ID: c0000000-0000-0000-0000-000000000001
+      AUTHENTICATION_SERVICE_CLIENT_SECRET: ${COLLECTOR_SERVICE_CLIENT_SECRET:?}
+      TOPIC_SERVICE_BASE_URL: http://topic-api:8092
+      SUBSCRIPTION_SERVICE_BASE_URL: http://subscription-api:8093
+      CONTENT_SERVICE_BASE_URL: http://content-api:8094
+      AI_SERVICE_BASE_URL: http://ai-api:8096
+      JWKS_URL: http://authentication-api:8090/.well-known/json-web-key-set.json
+      JWT_ISSUER: nexo-authentication
+      COLLECT_CRON: ${COLLECT_CRON:-*/30 * * * *}
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
+      MONITORING_USERNAME: prometheus
+      MONITORING_PASSWORD: ${MONITORING_PASSWORD:?}
+      DOCS_ENABLED: "false"
+      LOG_JSON: "true"
+      NEWSAPI_KEY: ${NEWSAPI_KEY:-}
+    depends_on:
+      content-api: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 512M }
+    networks: [edge, data]
+
+  # ------------------------------------------------------------------ lo único expuesto
+  web:
+    <<: *service
+    build: ../../../app
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+      ACME_EMAIL: ${ADMIN_EMAIL:?}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      authentication-api: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+    networks:
+      edge:
+        ipv4_address: 172.31.250.10
+
+  # ------------------------------------------------------------------ opcional: --profile monitoring
+  prometheus:
+    <<: *service
+    profiles: [monitoring]
+    image: prom/prometheus:v3.1.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    secrets: [monitoring_password]
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    networks: [edge]
+
+  alertmanager:
+    <<: *service
+    profiles: [monitoring]
+    image: prom/alertmanager:v0.28.0
+    volumes:
+      - ../observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    networks: [edge]
+
+secrets:
+  monitoring_password:
+    environment: MONITORING_PASSWORD
+
+volumes:
+  postgres-data:
+  redis-data:
+  kafka-data:
+  caddy-data:
+  caddy-config:
+  prometheus-data:
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+          # Las direcciones automáticas salen de la mitad alta, así nadie toma la fija de la web.
+          ip_range: 172.31.250.128/25
+  data:
+    internal: true
