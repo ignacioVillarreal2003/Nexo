@@ -5,10 +5,6 @@ import {ApiResponse, PageQuery, PageResponse} from '@core/models/api.model';
 
 type ParamValue = string | number | boolean | undefined | null;
 
-/**
- * Cliente de una API de la plataforma: desenvuelve el {@link ApiResponse} y arma los query params.
- * Cada microservicio tiene su propia subclase con su URL base (ver environment).
- */
 export abstract class BaseApiService {
   private readonly http = inject(HttpClient);
   protected abstract readonly base: string;

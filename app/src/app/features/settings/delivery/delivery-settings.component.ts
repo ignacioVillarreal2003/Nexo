@@ -11,6 +11,7 @@ import {CheckboxComponent} from '@shared/ui/checkbox/checkbox.component';
 import {SelectFieldComponent, SelectOption} from '@shared/ui/form-field/select-field.component';
 import {PageHeaderComponent} from '@shared/ui/page-header/page-header.component';
 import {SpinnerComponent} from '@shared/ui/spinner/spinner.component';
+import {EmptyStateComponent} from '@shared/ui/empty-state/empty-state.component';
 
 const COMMON_TIME_ZONES = [
   'America/Argentina/Buenos_Aires', 'America/Montevideo', 'America/Santiago', 'America/Mexico_City',
@@ -18,13 +19,10 @@ const COMMON_TIME_ZONES = [
   'America/Los_Angeles', 'Europe/Madrid', 'Europe/London', 'UTC',
 ];
 
-/** Cuándo y cuánto contenido recibe el usuario cada día. */
-/** "America/Argentina/Buenos_Aires" → "Buenos Aires"; "UTC" queda igual. */
 function zoneCity(zone: string): string {
   return zone.split('/').pop()!.replace(/_/g, ' ');
 }
 
-/** Desfase de la zona respecto de UTC en minutos, hoy (contempla el horario de verano vigente). */
 function utcOffsetMinutes(zone: string): number {
   try {
     const parts = new Intl.DateTimeFormat('en-US', {timeZone: zone, timeZoneName: 'longOffset'})
@@ -46,7 +44,7 @@ function formatOffset(minutes: number): string {
 @Component({
   selector: 'app-delivery-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, PageHeaderComponent, ButtonComponent, CardComponent, CheckboxComponent, SelectFieldComponent,
+  imports: [EmptyStateComponent, ReactiveFormsModule, PageHeaderComponent, ButtonComponent, CardComponent, CheckboxComponent, SelectFieldComponent,
     SpinnerComponent, TranslatePipe],
   templateUrl: './delivery-settings.component.html',
   styleUrl: './delivery-settings.component.scss',
@@ -58,13 +56,12 @@ export class DeliverySettingsComponent {
 
   readonly loading = signal(true);
   readonly saving = signal(false);
-  /** Las 24 horas como opciones del desplegable ("07:00"); el valor viaja como texto y se guarda como número. */
+  readonly failed = signal(false);
   readonly hourOptions: SelectOption[] = Array.from({length: 24}, (_, h) => ({
     value: String(h),
     label: `${h.toString().padStart(2, '0')}:00`,
   }));
   readonly zones = signal<string[]>(COMMON_TIME_ZONES);
-  /** "Montevideo (UTC−03:00)" en lugar de "America/Montevideo", ordenadas por desfase horario. */
   readonly zoneOptions = computed<SelectOption[]>(() =>
     this.zones()
       .map((zone) => ({zone, offset: utcOffsetMinutes(zone)}))
@@ -74,8 +71,6 @@ export class DeliverySettingsComponent {
   readonly form = inject(FormBuilder).nonNullable.group({
     timezone: ['UTC', Validators.required],
     deliveryHour: ['7', Validators.required],
-    // No se edita en esta pantalla: se conserva el valor guardado y se devuelve tal cual.
-    maximumDailyItems: [30],
     paused: [false],
   });
 
@@ -90,6 +85,7 @@ export class DeliverySettingsComponent {
       },
       error: (e: AppError) => {
         this.loading.set(false);
+        this.failed.set(true);
         this.toast.error(e.message);
       },
     });
@@ -102,7 +98,7 @@ export class DeliverySettingsComponent {
     this.saving.set(true);
     const value = this.form.getRawValue();
     this.subscriptions
-      .updateSettings({...value, deliveryHour: Number(value.deliveryHour), maximumDailyItems: Number(value.maximumDailyItems)})
+      .updateSettings({...value, deliveryHour: Number(value.deliveryHour)})
       .subscribe({
         next: () => {
           this.saving.set(false);

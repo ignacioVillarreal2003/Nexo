@@ -14,11 +14,9 @@ export type FilterFieldType = 'select' | 'text' | 'number' | 'checkbox' | 'stars
 export interface FilterField {
   key: string;
   type: FilterFieldType;
-  /** Already translated by the caller — this component has no i18n dictionary of its own. */
   label: string;
   options?: SelectOption[];
   placeholder?: string;
-  /** 'stars' only — highest star selectable. Defaults to 5. */
   maxStars?: number;
 }
 
@@ -30,32 +28,20 @@ export interface FilterDateRange {
 }
 
 export interface FilterGroup {
-  /** Already translated by the caller. */
   label: string;
   fields: FilterField[];
 }
 
 export interface FiltersDialogData {
-  /** Already translated by the caller. */
   title: string;
-  /** Flat list — every field shown at once. Omit in favor of `groups` for a
-   *  larger set of filters split into paginated tabs instead. */
   fields?: FilterField[];
-  /** Splits the fields into tabs, one visible at a time, for pages with many
-   *  filters. Mutually exclusive with `fields`. */
   groups?: FilterGroup[];
   dateRange?: FilterDateRange;
-  /** Current value of every field/date key, all as strings; a checkbox is 'true' or ''. */
   values: Record<string, string>;
 }
 
 export type FiltersDialogResult = Record<string, string>;
 
-/**
- * Field-config-driven filters modal, opened from a page's filter button
- * exactly like `AuditFiltersDialogComponent`, but shared across every page
- * instead of hand-built per page — pass the fields, get the same look.
- */
 @Component({
   selector: 'app-filters-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -198,8 +184,7 @@ export type FiltersDialogResult = Record<string, string>;
     </ng-template>
   `,
   styles: [
-    `
-      @use 'mixins' as *;
+    `      @use 'mixins' as *;
 
       .fd {
         width: min(92vw, 480px);

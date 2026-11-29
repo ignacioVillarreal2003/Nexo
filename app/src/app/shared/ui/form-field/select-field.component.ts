@@ -62,8 +62,7 @@ let uid = 0;
     </ng-template>
   `,
   styles: [
-    `
-      :host { display: block; }
+    `      :host { display: block; }
       .sf__label {
         display: block;
         margin-bottom: 6px;

@@ -1,0 +1,110 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.ctab {
+  --cols: minmax(0, 1fr) 110px 120px;
+}
+
+.ctab--card {
+  margin-bottom: var(--space-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.ctab__head,
+.ctab__row {
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: center;
+  gap: var(--space-md);
+  padding-inline: 18px;
+}
+
+.ctab__head {
+  height: 40px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  background: var(--surface-sunken);
+  border-bottom: 1px solid var(--divider, var(--border));
+}
+
+.ctab__row {
+  min-height: 64px;
+  border-bottom: 1px solid var(--divider, var(--border));
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: var(--surface-muted);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset var(--focus-ring);
+  }
+}
+
+.ctab__row--inactive .ctab__text {
+  opacity: 0.55;
+}
+
+.ctab__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ctab__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.ctab__desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
+.ctab__center {
+  display: flex;
+  justify-content: center;
+}
+
+.ctab__actions {
+  display: flex;
+  align-items: center;
+}
+
+.ctab__empty {
+  padding: var(--space-md) 18px;
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
+@container (max-width: 560px) {
+  .ctab {
+    --cols: minmax(0, 1fr) 110px;
+  }
+
+  .ctab__c-status {
+    display: none;
+  }
+}

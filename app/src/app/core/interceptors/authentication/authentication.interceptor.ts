@@ -6,11 +6,6 @@ import { AuthenticationService } from '@core/services/authentication/authenticat
 import { TokenStorageService } from '@core/services/authentication/token-storage.service';
 import { SKIP_AUTH } from '@core/services/http-context';
 
-/**
- * Every Nexo API the bearer token may be attached to. Adding a service to the
- * environment is not enough — it has to be listed here too, or its calls go out
- * unauthenticated and come back 401.
- */
 const API_BASE_URLS = [
   environment.authenticationApiUrl,
   environment.notificationApiUrl,
@@ -22,8 +17,6 @@ const API_BASE_URLS = [
 ];
 
 function isApiRequest(url: string): boolean {
-  // A leading slash covers the production setup, where every API sits behind
-  // the same origin under its own path prefix.
   return url.startsWith('/') || API_BASE_URLS.some((base) => !!base && url.startsWith(base));
 }
 

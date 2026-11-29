@@ -5,8 +5,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span class="spinner" [style.width.px]="size()" [style.height.px]="size()"></span>`,
   styles: [
-    `
-      :host {
+    `      :host {
         display: inline-flex;
       }
       .spinner {

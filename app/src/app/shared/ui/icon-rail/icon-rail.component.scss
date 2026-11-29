@@ -126,8 +126,6 @@
   }
 
   @include below($bp-tablet-landscape) {
-    // The links rejoin the row-wrapping flow of .rail__nav; grouping is a
-    // desktop-only affordance, there is no room for it in the mobile bar.
     display: contents;
   }
 }

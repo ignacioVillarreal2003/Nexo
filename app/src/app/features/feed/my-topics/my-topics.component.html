@@ -28,7 +28,7 @@
     <div class="mtt__head" aria-hidden="true">
       <span>{{ 'feed.explore.col.topic' | t }}</span>
       <span class="mtt__c-category">{{ 'feed.explore.col.category' | t }}</span>
-      <span>{{ 'feed.topics.perDay' | t }}</span>
+      <span class="mtt__c-since">{{ 'feed.topics.since' | t }}</span>
       <span>{{ 'feed.explore.col.actions' | t }}</span>
     </div>
     @for (s of pager.items(); track s.topicId) {
@@ -38,13 +38,7 @@
           <span class="mtt__name">{{ s.topicName }}</span>
         </span>
         <span class="mtt__muted mtt__c-category">{{ s.categoryName }}</span>
-        <span class="mtt__stepper" role="group" [attr.aria-label]="'feed.topics.perDay' | t">
-          <app-button variant="ghost" size="sm" icon="minus" iconOnly [disabled]="limitOf(s) <= 1" (click)="change(s, -1)"
-                      [attr.aria-label]="'feed.topics.less' | t"/>
-          <span class="mtt__value">{{ limitOf(s) }}</span>
-          <app-button variant="ghost" size="sm" icon="plus" iconOnly [disabled]="limitOf(s) >= 50" (click)="change(s, 1)"
-                      [attr.aria-label]="'feed.topics.more' | t"/>
-        </span>
+        <span class="mtt__muted mtt__c-since">{{ s.subscribedAt | date: 'd MMM y' }}</span>
         <span class="mtt__actions">
           <app-button variant="secondary" size="sm" icon="heart-minus" (click)="remove(s)">{{ 'feed.topics.unfollow' | t }}</app-button>
         </span>

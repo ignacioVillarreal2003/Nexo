@@ -24,8 +24,7 @@ import { SpinnerComponent } from '../spinner/spinner.component';
     </button>
   `,
   styles: [
-    `
-      :host {
+    `      :host {
         display: flex;
         justify-content: center;
       }

@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output } from '@angular/core';
 import { IconComponent } from '../icon/icon.component';
 
-/** How many page buttons are on show at most. */
 const PAGES_SHOWN = 8;
 
-/** A page button (0-based `index`) or a collapsed gap between two buttons. */
 type PageItem = { readonly index: number } | { readonly gap: true };
 
 @Component({
@@ -55,13 +53,11 @@ type PageItem = { readonly index: number } | { readonly gap: true };
     }
   `,
   styles: [
-    `
-      .pg {
+    `      .pg {
         display: flex;
         align-items: center;
         justify-content: center;
         gap: var(--space-xs);
-        /* Only space above: the page container already pads the bottom. */
         padding-top: var(--space-xl);
       }
       .pg__pages {
@@ -130,7 +126,6 @@ type PageItem = { readonly index: number } | { readonly gap: true };
         cursor: default;
       }
 
-      /* Phones: the numbered strip gets crowded, so fall back to "Page x of y". */
       @media (max-width: 520px) {
         .pg__pages {
           display: none;
@@ -151,7 +146,6 @@ export class PaginationComponent {
   readonly last = input.required<boolean>();
   readonly pageChange = output<number>();
 
-  /** Up to eight page buttons around the current page, sliding as it moves; the two arrows do the rest. */
   readonly items = computed<PageItem[]>(() => {
     const total = this.totalPages();
     const shown = Math.min(PAGES_SHOWN, total);
@@ -159,17 +153,12 @@ export class PaginationComponent {
     return Array.from({ length: shown }, (_, i) => ({ index: start + i }));
   });
 
-  /** Cambia de página y lleva la vista, con una animación suave, al principio de la lista. */
   go(page: number): void {
     this.pageChange.emit(page);
     scrollContainerOf(this.host.nativeElement).scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
 
-/**
- * El contenedor que hace scroll alrededor de la paginación: en la app no es la ventana sino el área principal
- * del layout (`overflow-y: auto`), así que se busca subiendo por los padres.
- */
 function scrollContainerOf(element: HTMLElement): HTMLElement | Window {
   for (let node = element.parentElement; node; node = node.parentElement) {
     const overflow = getComputedStyle(node).overflowY;

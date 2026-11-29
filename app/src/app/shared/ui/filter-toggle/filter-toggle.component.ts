@@ -17,8 +17,7 @@ import { IconComponent } from '../icon/icon.component';
     </button>
   `,
   styles: [
-    `
-      :host {
+    `      :host {
         display: flex;
         align-self: center;
       }

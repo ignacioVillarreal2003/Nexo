@@ -9,14 +9,13 @@ interface AdminTab {
   labelKey: string;
   link: string;
   icon: IconName;
-  /** The tab shows when the user holds any one of these. */
   permissions: string[];
 }
 
 const TABS: AdminTab[] = [
   {
     labelKey: 'admin.tab.pipeline',
-    link: 'pipeline',
+    link: 'overview',
     icon: 'database',
     permissions: ['PIPELINE_READ', 'DELIVERY_MANAGE', 'STATISTICS_READ'],
   },
@@ -24,25 +23,7 @@ const TABS: AdminTab[] = [
   {labelKey: 'admin.tab.sources', link: 'sources', icon: 'link', permissions: ['TOPIC_MANAGE']},
   {labelKey: 'admin.tab.contents', link: 'contents', icon: 'file-text', permissions: ['CONTENT_REVIEW']},
   {labelKey: 'admin.tab.users', link: 'users', icon: 'users', permissions: ['USER_READ']},
-  {labelKey: 'admin.tab.roles', link: 'roles', icon: 'shield', permissions: ['ROLE_READ']},
-  {labelKey: 'admin.tab.permissions', link: 'permissions', icon: 'lock', permissions: ['PERMISSION_READ']},
-  {
-    labelKey: 'admin.tab.notifications',
-    link: 'notifications',
-    icon: 'bell',
-    permissions: [
-      'NOTIFICATION_CATEGORY_READ',
-      'NOTIFICATION_AUDIT_READ',
-      'NOTIFICATION_DEAD_LETTER_REPLAY',
-    ],
-  },
   {labelKey: 'admin.tab.audit', link: 'audit', icon: 'history', permissions: ['AUDIT_READ']},
-  {
-    labelKey: 'admin.tab.serviceClients',
-    link: 'service-clients',
-    icon: 'command',
-    permissions: ['SERVICE_CLIENT_MANAGE'],
-  },
 ];
 
 const PIN_STORAGE_KEY = 'nexo.admin.railPinned';

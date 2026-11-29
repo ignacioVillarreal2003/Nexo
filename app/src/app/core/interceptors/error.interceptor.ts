@@ -17,7 +17,6 @@ interface BackendError {
 const RETRYABLE = new Set([0, 408, 429, 502, 503, 504]);
 
 function normalise(error: HttpErrorResponse, t: TranslationService): AppError {
-  // On a network failure `error.error` is the browser's TypeError ("Failed to fetch"), not a backend body.
   const body = (error.status === 0 ? {} : (error.error ?? {})) as BackendError;
   const fieldErrors = body.fieldErrors?.reduce<Record<string, string>>((acc, e) => {
     acc[e.field] = e.message;

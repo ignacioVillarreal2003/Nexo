@@ -6,6 +6,7 @@ import {TranslationService} from '@core/services/i18n';
 import {TranslatePipe} from '@core/services/i18n/translate.pipe';
 import {ToastService} from '@core/services/toast.service';
 import {DialogService} from '@shared/ui/dialog/dialog.service';
+import {RouterLink} from '@angular/router';
 import {ButtonComponent} from '@shared/ui/button/button.component';
 import {EmptyStateComponent} from '@shared/ui/empty-state/empty-state.component';
 import {FilterToggleComponent} from '@shared/ui/filter-toggle/filter-toggle.component';
@@ -20,7 +21,6 @@ import {PaginationComponent} from '@shared/ui/pagination/pagination.component';
 import {SkeletonComponent} from '@shared/ui/skeleton/skeleton.component';
 import {CatalogService} from '../data/catalog.service';
 import {SubscriptionService} from '../data/subscription.service';
-import {TopicDetailDialogComponent, TopicDetailDialogData} from './topic-detail-dialog.component';
 import {TopicBadgeComponent} from '../ui/topic-badge.component';
 import {clientPagination} from '@shared/utils/client-pagination';
 import {pageFromUrl, pageToUrl, syncUrlState} from '@shared/utils/url-state';
@@ -30,7 +30,6 @@ function fold(text: string | null | undefined): string {
   return (text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/** Catálogo de tópicos para seguir o dejar de seguir, como tabla con búsqueda y filtros. */
 @Component({
   selector: 'app-explore',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +37,7 @@ function fold(text: string | null | undefined): string {
     PageHeaderComponent,
     PaginationComponent,
     ButtonComponent,
+    RouterLink,
     EmptyStateComponent,
     FilterToggleComponent,
     IconComponent,
@@ -69,7 +69,6 @@ export class ExploreComponent {
   readonly filterCount = computed(() => [this.categoryId(), this.kind(), this.country()]
     .filter(Boolean).length);
 
-  /** Países con algún tópico o medio, para el filtro, ordenados por nombre. */
   readonly countries = computed(() => {
     const codes = new Set(this.categories().flatMap((c) => c.topics.map((t) => t.countryCode)).filter(Boolean));
     return [...codes].map((code) => ({code: code as string, name: this.countryLabel(code)}))
@@ -77,8 +76,6 @@ export class ExploreComponent {
   });
   readonly hasCriteria = computed(() => !!this.query().trim() || this.filterCount() > 0);
 
-  /** The topics the reader does not follow yet, in catalog order, after search and filters. Following one
-   *  takes it off the list (it moves to My topics). */
   readonly rows = computed<Topic[]>(() => {
     const q = fold(this.query().trim());
     const category = this.categoryId();
@@ -110,7 +107,6 @@ export class ExploreComponent {
 
   readonly pager = clientPagination(this.rows, 20);
 
-  /** Búsqueda, filtros y página en la URL. */
   private readonly urlState = (() => {
     const params = syncUrlState(() => ({
       q: this.query().trim(), kind: this.kind(), country: this.country(), category: this.categoryId(),
@@ -196,9 +192,6 @@ export class ExploreComponent {
     return countryName(code, this.i18n.locale());
   }
 
-  openDetail(topic: Topic): void {
-    this.dialog.open<TopicDetailDialogComponent, TopicDetailDialogData>(TopicDetailDialogComponent, {data: {topic}});
-  }
 
   toggle(topic: Topic): void {
     const following = this.followed().has(topic.id);

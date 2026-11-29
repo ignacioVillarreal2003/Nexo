@@ -30,7 +30,7 @@
 @if (loading()) {
   <div class="day__list">
     @for (i of [1, 2, 3]; track i) {
-      <app-skeleton height="166px" radius="var(--radius-lg)"/>
+      <app-skeleton height="340px" radius="var(--radius-lg)"/>
     }
   </div>
 } @else if (visible().length) {
@@ -39,8 +39,6 @@
       <app-feed-item-card
         [item]="it"
         (toggleRead)="actions.toggleRead(items, $event)"
-        (toggleFavorite)="actions.toggleFavorite(items, $event)"
-        (opened)="actions.markOpened(items, $event)"
       />
     }
   </div>
@@ -52,5 +50,18 @@
   </app-empty-state>
 } @else if (!isToday()) {
   <app-empty-state icon="sun" [title]="'feed.myDay.emptyDay' | t"/>
+} @else if (collecting()) {
+  <app-empty-state icon="sparkles" [title]="'feed.myDay.searchingTitle' | t" [description]="'feed.myDay.searching' | t"/>
+} @else if (hasSubscriptions() === false) {
+  <app-empty-state icon="heart" [title]="'feed.myDay.noTopicsTitle' | t"
+                   [description]="'feed.myDay.noTopicsDescription' | t">
+    <app-button variant="secondary" icon="heart-plus" routerLink="/explore">{{ 'feed.myDay.explore' | t }}</app-button>
+  </app-empty-state>
+} @else {
+  <app-empty-state icon="newspaper" [title]="'feed.myDay.emptyTodayTitle' | t"
+                   [description]="'feed.myDay.emptyTodayDescription' | t">
+    <app-button variant="secondary" icon="newspaper" [loading]="refreshing()" (click)="refresh()">
+      {{ 'feed.myDay.findMore' | t }}
+    </app-button>
+  </app-empty-state>
 }
-<!-- Hoy sin contenido: la página queda vacía; si sigue tópicos, el día se prepara solo (autoPrepare). -->

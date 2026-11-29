@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, OnInit, computed, inject, input, sig
 import {AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
 import {Session, User} from '@core/models/authentication';
-import {Permission, Role} from '@core/models/admin';
+import {Role} from '@core/models/admin';
 import {AppError} from '@core/models/api.model';
 import {AuthenticationService} from '@core/services/authentication/authentication.service';
 import {ToastService} from '@core/services/toast.service';
@@ -26,7 +26,7 @@ import {RelativeTimePipe} from '@shared/pipes/relative-time.pipe';
 import {DialogService} from '@shared/ui/dialog/dialog.service';
 import {CollapsibleSectionComponent} from '@shared/ui/collapsible-section/collapsible-section.component';
 import {PageHeaderComponent} from '@shared/ui/page-header/page-header.component';
-import {UserNotificationsCardComponent} from '@features/admin/notifications/user-notifications-card.component';
+import {UserNotificationsCardComponent} from './user-notifications-card.component';
 import {firstErrorKey, passwordStrengthValidator} from '@shared/utils/form-errors';
 import {deviceLabel} from '@shared/utils/device-label';
 
@@ -85,7 +85,6 @@ export class UserDetailComponent implements OnInit {
   readonly savingProfile = signal(false);
   readonly savingPreferences = signal(false);
   readonly savingRoles = signal(false);
-  readonly savingPermissions = signal(false);
   readonly settingPassword = signal(false);
 
   readonly sessions = signal<Session[]>([]);
@@ -102,20 +101,12 @@ export class UserDetailComponent implements OnInit {
   readonly unlinkingGoogle = signal(false);
 
   readonly availableRoles = signal<Role[]>([]);
-  readonly availablePermissions = signal<Permission[]>([]);
   readonly rolesControl = new FormControl<string[]>([], {nonNullable: true});
-  readonly permissionsControl = new FormControl<string[]>([], {nonNullable: true});
 
-  readonly rolesPage = signal(0);
-  readonly rolesLast = signal(true);
-  readonly loadingMoreRoles = signal(false);
-  readonly permissionsPage = signal(0);
-  readonly permissionsLast = signal(true);
-  readonly loadingMorePermissions = signal(false);
 
   readonly isSelf = computed(() => this.auth.user()?.id === this.id());
   readonly canUpdate = computed(() => this.auth.permissions().has('USER_UPDATE'));
-  readonly canManageRoles = computed(() => this.auth.permissions().has('ROLE_MANAGE'));
+  readonly canManageRoles = computed(() => this.auth.permissions().has('ROLE_ASSIGN'));
   readonly canDelete = computed(
     () => this.auth.permissions().has('USER_DELETE') && !this.isSelf(),
   );
@@ -161,15 +152,6 @@ export class UserDetailComponent implements OnInit {
     return options;
   });
 
-  readonly timezoneOptions = computed<SelectOption[]>(() => {
-    const options: SelectOption[] = [{value: 'America/Montevideo', label: 'America/Montevideo'}];
-    const current = this.user()?.timezone;
-    if (current && !options.some((o) => o.value === current)) {
-      options.push({value: current, label: current});
-    }
-    return options;
-  });
-
   readonly roleChipOptions = computed<ChipOption[]>(() => {
     const options: ChipOption[] = this.availableRoles().map((r) => ({
       value: r.name,
@@ -178,22 +160,6 @@ export class UserDetailComponent implements OnInit {
     }));
     const known = new Set(options.map((o) => o.value));
     for (const name of this.user()?.roles ?? []) {
-      if (!known.has(name)) {
-        options.push({value: name, label: name, hint: this.i18n.translate('admin.users.staleChipHint')});
-        known.add(name);
-      }
-    }
-    return options;
-  });
-
-  readonly permissionChipOptions = computed<ChipOption[]>(() => {
-    const options: ChipOption[] = this.availablePermissions().map((p) => ({
-      value: p.name,
-      label: p.name,
-      hint: p.description ?? '',
-    }));
-    const known = new Set(options.map((o) => o.value));
-    for (const name of this.user()?.directPermissions ?? []) {
       if (!known.has(name)) {
         options.push({value: name, label: name, hint: this.i18n.translate('admin.users.staleChipHint')});
         known.add(name);
@@ -212,7 +178,6 @@ export class UserDetailComponent implements OnInit {
     theme: ['', [Validators.required]],
     themeMode: ['', [Validators.required]],
     locale: ['', [Validators.required]],
-    timezone: ['', [Validators.required]],
   });
 
   readonly passwordForm = this.fb.nonNullable.group(
@@ -224,12 +189,10 @@ export class UserDetailComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    this.loadRoles(0);
-    this.loadPermissions(0);
+    this.loadRoles();
     this.load();
   }
 
-  /** Sessions are fetched the first time their section is opened. */
   onSessionsToggled(open: boolean): void {
     if (open && !this.sessionsLoaded()) {
       this.sessionsLoaded.set(true);
@@ -237,40 +200,8 @@ export class UserDetailComponent implements OnInit {
     }
   }
 
-  private loadRoles(page: number): void {
-    this.api.listRoles({page, size: 20}).subscribe({
-      next: (result) => {
-        this.availableRoles.update((list) => (page === 0 ? result.content : [...list, ...result.content]));
-        this.rolesPage.set(page);
-        this.rolesLast.set(result.last);
-        this.loadingMoreRoles.set(false);
-      },
-      error: () => this.loadingMoreRoles.set(false),
-    });
-  }
-
-  loadMoreRoles(): void {
-    this.loadingMoreRoles.set(true);
-    this.loadRoles(this.rolesPage() + 1);
-  }
-
-  private loadPermissions(page: number): void {
-    this.api.listPermissions({page, size: 20}).subscribe({
-      next: (result) => {
-        this.availablePermissions.update((list) =>
-          page === 0 ? result.content : [...list, ...result.content],
-        );
-        this.permissionsPage.set(page);
-        this.permissionsLast.set(result.last);
-        this.loadingMorePermissions.set(false);
-      },
-      error: () => this.loadingMorePermissions.set(false),
-    });
-  }
-
-  loadMorePermissions(): void {
-    this.loadingMorePermissions.set(true);
-    this.loadPermissions(this.permissionsPage() + 1);
+  private loadRoles(): void {
+    this.api.listRoles().subscribe({next: (roles) => this.availableRoles.set(roles)});
   }
 
   private loadSessions(page: number): void {
@@ -323,10 +254,8 @@ export class UserDetailComponent implements OnInit {
       theme: user.theme,
       themeMode: user.themeMode,
       locale: user.locale.split('-')[0],
-      timezone: user.timezone,
     });
     this.rolesControl.setValue([...user.roles]);
-    this.permissionsControl.setValue([...user.directPermissions]);
     this.passwordForm.reset();
   }
 
@@ -400,23 +329,6 @@ export class UserDetailComponent implements OnInit {
         this.toast.error(err.message);
       },
     });
-  }
-
-  savePermissions(): void {
-    this.savingPermissions.set(true);
-    this.api
-      .updateUserPermissions(this.id(), {permissions: this.permissionsControl.value})
-      .subscribe({
-        next: (updated) => {
-          this.applyUser(updated);
-          this.savingPermissions.set(false);
-          this.toast.success(this.i18n.translate('admin.users.toast.permissionsUpdated'));
-        },
-        error: (err: AppError) => {
-          this.savingPermissions.set(false);
-          this.toast.error(err.message);
-        },
-      });
   }
 
   async setPassword(): Promise<void> {

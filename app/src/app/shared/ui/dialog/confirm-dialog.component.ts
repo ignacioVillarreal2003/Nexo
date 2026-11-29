@@ -9,7 +9,6 @@ export interface ConfirmDialogData {
   confirmLabel?: string;
   cancelLabel?: string;
   danger?: boolean;
-  /** Info-only mode: nothing to cancel, so only the confirm button shows. */
   hideCancel?: boolean;
 }
 
@@ -34,8 +33,7 @@ export interface ConfirmDialogData {
     </div>
   `,
   styles: [
-    `
-      .confirm {
+    `      .confirm {
         padding: var(--space-lg);
         width: min(90vw, 420px);
       }

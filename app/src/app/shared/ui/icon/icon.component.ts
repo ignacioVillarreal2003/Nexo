@@ -22,8 +22,7 @@ import { ICONS, IconName } from './icons';
     ></svg>
   `,
   styles: [
-    `
-      :host {
+    `      :host {
         display: inline-flex;
         line-height: 0;
         flex-shrink: 0;

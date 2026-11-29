@@ -2,11 +2,11 @@ name: nexo-subscription
 
 services:
   subscription-api:
-    build: ../subscription
+    build: ../subscription-api
     container_name: nexo-subscription-api
     restart: unless-stopped
     ports:
-      - "8093:8093"
+      - "${BIND_ADDRESS:-127.0.0.1}:8093:8093"
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       SERVER_PORT: "8093"

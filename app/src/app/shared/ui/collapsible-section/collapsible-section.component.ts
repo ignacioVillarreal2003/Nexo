@@ -10,13 +10,6 @@ import { IconName } from '../icon/icons';
 
 let nextId = 0;
 
-/**
- * A titled section that expands on click, so a long form page can be scanned
- * as a list of headings and opened one part at a time.
- *
- * <p>The body is only rendered while open: nothing inside it loads, or asks
- * the server for anything, until the section is actually opened.
- */
 @Component({
   selector: 'app-collapsible-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,8 +54,7 @@ let nextId = 0;
     '[class.cs--open]': 'open()',
   },
   styles: [
-    `
-      :host {
+    `      :host {
         display: block;
         background: var(--surface);
         border: 1px solid var(--border);
@@ -157,7 +149,6 @@ export class CollapsibleSectionComponent {
   readonly title = input.required<string>();
   readonly hint = input<string>('');
   readonly icon = input<IconName | undefined>(undefined);
-  /** Removes the body padding for sections that draw their own rows. */
   readonly flush = input(false, { transform: booleanAttribute });
 
   readonly open = model(false);

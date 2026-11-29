@@ -3,13 +3,13 @@ name: nexo-authentication
 services:
   authentication-api:
     image: ${AUTHENTICATION_IMAGE:-nexo-authentication:local}
-    build: ../authentication
+    build: ../authentication-api
     container_name: nexo-authentication-api
     restart: unless-stopped
     ports:
-      - "8090:8090"
+      - "${BIND_ADDRESS:-127.0.0.1}:8090:8090"
     env_file:
-      - path: ../authentication/.env
+      - path: ../authentication-api/.env
         required: false
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
@@ -36,8 +36,11 @@ services:
       MONITORING_USERNAME: ${MONITORING_USERNAME:-prometheus}
       MONITORING_PASSWORD: ${MONITORING_PASSWORD:-prometheus}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nexo.local}
+      # Same secrets the collector, content and delivery services use to obtain their tokens.
+      COLLECTOR_SERVICE_CLIENT_SECRET: ${COLLECTOR_SERVICE_CLIENT_SECRET:-nexo-collector-dev-secret}
+      CONTENT_SERVICE_CLIENT_SECRET: ${CONTENT_SERVICE_CLIENT_SECRET:-nexo-content-dev-secret}
+      DELIVERY_SERVICE_CLIENT_SECRET: ${DELIVERY_SERVICE_CLIENT_SECRET:-nexo-delivery-dev-secret}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin123!}
-      OAUTH2_AUTHORIZED_REDIRECT_URIS: ${OAUTH2_AUTHORIZED_REDIRECT_URIS:-http://localhost:4300/oauth2/callback}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8090/actuator/health/liveness"]
       interval: 15s

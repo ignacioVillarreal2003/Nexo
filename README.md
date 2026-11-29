@@ -10,16 +10,16 @@ La estructura del proyecto sigue la de Lumen: microservicios independientes en `
 
 ```
 api/
-├── authentication/   Spring Boot · usuarios, JWT RS256 + JWKS, sesiones, roles y permisos, clientes de servicio, auditoría
-├── notification/     Spring Boot · bandeja interna, correo (resumen diario), preferencias por categoría y canal
-├── topic/            Spring Boot · categorías, tópicos, fuentes y plan de recopilación (catálogo cacheado en Redis)
-├── subscription/     Spring Boot · suscripciones, límite diario por tópico, zona y hora de entrega
-├── content/          Spring Boot · ingesta desde Kafka, análisis con IA, deduplicación en 3 niveles (pgvector)
-├── delivery/         Spring Boot · entrega diaria por usuario, antirrepetición, Mi día, historial y favoritos
-├── ai/               Python / FastAPI · Gemini (salida estructurada) + embeddings locales (sentence-transformers)
-├── collector/        Python / FastAPI · recopilación programada y manual: RSS, Google News, arXiv, Hacker News, NewsAPI
-└── docker/           infraestructura, un compose por servicio, observabilidad y scripts de inicialización
-app/                  Angular 22 · Mi día, Explorar, Mis tópicos, Favoritos, Historial, Ajustes y Administración
+├── authentication-api/  Spring Boot · usuarios, JWT RS256 + JWKS, sesiones, roles y permisos, clientes de servicio, auditoría
+├── notification-api/    Spring Boot · bandeja interna, correo (resumen diario), preferencias por categoría y canal
+├── topic-api/           Spring Boot · categorías, tópicos, fuentes y plan de recopilación (catálogo cacheado en Redis)
+├── subscription-api/    Spring Boot · suscripciones, zona y hora del correo diario
+├── content-api/         Spring Boot · ingesta desde Kafka, análisis con IA, deduplicación en 3 niveles (pgvector)
+├── delivery-api/        Spring Boot · entrega continua por usuario, antirrepetición, correo diario, Mi día e historial
+├── ai-api/              Python / FastAPI · Gemini (salida estructurada) + embeddings locales (sentence-transformers)
+├── collector-api/       Python / FastAPI · recopilación programada y manual: RSS, Google News, arXiv, Hacker News, NewsAPI
+└── docker/              infraestructura, un compose por servicio, observabilidad y scripts de inicialización
+app/                     Angular 22 · Mi día, Explorar, Mis tópicos, Historial, Ajustes y Administración
 ```
 
 Los servicios Java comparten la organización por capas de Lumen:
@@ -28,6 +28,8 @@ Los servicios Java comparten la organización por capas de Lumen:
 - `application`: servicios y mappers de MapStruct.
 - `domain`: entidades, DTOs, excepciones con `ErrorCode` y configuración.
 - `infrastructure`: repositorios, clientes, mensajería y configuración técnica.
+
+Las APIs de Python (`ai-api`, `collector-api`) siguen la misma idea en `app/`: `api` (rutas), `core` (configuración, seguridad y respuestas/errores con el mismo formato que Java), `domain` (modelos), `services` (lógica) e `infrastructure` (Gemini, embeddings, lectura de notas, fuentes, Kafka y clientes de la plataforma).
 
 Las dependencias van en un solo sentido: `api` → `application` → `domain`, e `infrastructure` → `domain`. El dominio no conoce la web ni la infraestructura. Por eso los datos de la petición que viajan en el MDC (id de correlación, IP) están en `domain/util/RequestContext` y no en el filtro HTTP. Además:
 
@@ -51,10 +53,10 @@ subscription ◄──REST── delivery ──REST──► content (candidato
 authentication ──(Kafka: nexo.authentication.user-events)──► notification, subscription, delivery
 ```
 
-1. **Recopilación.** Por defecto corre a las 03:00 UTC; también se puede lanzar desde Admin. El collector pide al servicio `topic` el plan con los tópicos activos y sus fuentes, y se queda solo con los tópicos que tienen suscriptores. Normaliza cada documento, extrae el texto completo cuando hace falta y lo publica en Kafka.
-2. **Procesamiento.** `content` consume cada documento y guarda el texto completo de la nota. Luego lo pasa por los tres niveles de deduplicación (ver más abajo). Antes del nivel semántico llama a la IA, que devuelve relevancia, calidad, título, resumen corto, palabras clave, entidades y el embedding. Si la IA cae, el documento se reintenta con backoff. Al agotarse los reintentos va al dead letter topic y queda registrado como error de esa ejecución.
-3. **Entrega.** `delivery` corre cada hora y atiende a los usuarios cuya hora local de entrega coincide con la actual. Para cada tópico elige el mejor contenido que el usuario todavía no recibió y aplica la antirrepetición por usuario y los límites diarios.
-4. **Informe completo.** De cada noticia elegida, `delivery` le pide a `content` el informe (`POST /api/v1/contents/briefs`). `content` lo genera en segundo plano con la IA (`POST /api/v1/briefs`). Si el texto guardado es corto, la IA entra a la nota original y la lee entera. Con eso escribe, en español y en inglés, un resumen completo en párrafos, los puntos clave y por qué importa. El informe se genera una sola vez por noticia y queda guardado en `content` y en cada entrega, y se ve en la app con "Resumen completo". Si la IA no tiene cuota durante más de 10 minutos, se arma un informe extractivo con el propio texto.
+1. **Recopilación.** Por defecto corre cada 30 minutos; también se puede lanzar desde Admin. El collector pide al servicio `topic` el plan con los tópicos activos y sus fuentes, y se queda solo con los tópicos que tienen suscriptores. Normaliza cada documento, extrae el texto completo cuando hace falta y lo publica en Kafka.
+2. **Procesamiento.** `content` consume cada documento y guarda el texto completo de la nota. Luego lo pasa por los tres niveles de deduplicación (ver más abajo). Antes del nivel semántico llama a la IA, que devuelve relevancia, calidad, título, resumen corto, palabras clave, entidades y el embedding. Si la IA o la base caen, el documento se reintenta hasta que vuelvan. Si la IA no puede procesarlo, tras unos reintentos va al dead letter topic y queda registrado como error de esa ejecución.
+3. **Entrega.** `delivery` corre cada 30 minutos (a los :15 y :45) y entrega a cada usuario todo lo nuevo de sus tópicos, sin límites, aplicando la antirrepetición. Aparte, cada hora (a los :05) manda el correo diario a quienes están en su hora local elegida.
+4. **Informe completo.** De cada noticia entregada, `delivery` le pide a `content` el informe (`POST /api/v1/contents/briefs`). `content` lo genera en segundo plano con la IA (`POST /api/v1/briefs`). Si el texto guardado es corto, la IA entra a la nota original y la lee entera. Con eso escribe, en español y en inglés, un resumen completo en párrafos, los puntos clave y por qué importa. El informe se genera una sola vez por noticia y queda guardado en `content` y en cada entrega, y se ve en la app con "Resumen completo". Si la IA sigue sin cuota pasadas 6 horas, se arma un informe extractivo con el propio texto.
 5. **Correo.** El resumen diario y "Enviarme por mail" se encolan (`email_requests`) y salen cuando las noticias tienen su informe, o a los 6 minutos con lo que haya. El aviso viaja por el outbox transaccional hacia `notification`, que arma el correo en el idioma de cada lector y lo muestra en la app. El correo trae, por noticia, la imagen, el medio, el tiempo de lectura, el resumen completo, lo clave, por qué importa y el enlace a la nota original.
 
 ### Antirrepetición
@@ -79,7 +81,7 @@ Los umbrales se configuran con `SEMANTIC_DUPLICATE_THRESHOLD`, `SEMANTIC_RELATED
 | content | `AI_ANALYZE` |
 | delivery | `TOPIC_PLAN_READ`, `SUBSCRIPTION_READ_UNRESTRICTED`, `CONTENT_CANDIDATE_READ` |
 
-  En `dev` vienen sembrados con secretos de desarrollo. En producción se crean desde **Admin → Clientes de servicio**.
+  Se crean al arrancar `authentication` desde la configuración: en `dev` con secretos de desarrollo y en producción con los `*_SERVICE_CLIENT_SECRET` del entorno.
 - **Panel de administración.** Lo controlan los permisos `TOPIC_MANAGE`, `CONTENT_REVIEW`, `PIPELINE_READ`, `PIPELINE_MANAGE`, `DELIVERY_MANAGE` y `STATISTICS_READ`.
 
 ## Puesta en marcha
@@ -108,11 +110,11 @@ Sin `GEMINI_API_KEY`, el servicio de IA funciona en **modo heurístico**: hace r
 Esta versión cubre el MVP de la especificación:
 
 - registro y sesión;
-- catálogo de tópicos y suscripciones, con cantidad diaria;
+- catálogo de tópicos y suscripciones;
 - recopilación automática y procesamiento con IA;
 - deduplicación;
-- entrega diaria con informe completo de cada noticia (resumen en párrafos, puntos clave y por qué importa, en español e inglés);
-- Mi día con historial y favoritos;
+- entrega continua y correo diario, con informe completo de cada noticia (resumen en párrafos, puntos clave y por qué importa, en español e inglés);
+- Mi día con historial;
 - notificaciones por correo (en el idioma de cada persona) e in-app;
 - panel administrativo con catálogo, fuentes, revisión de contenidos, ejecuciones, errores y estadísticas.
 

@@ -40,8 +40,7 @@ import { IconComponent } from '../icon/icon.component';
     </span>
   `,
   styles: [
-    `
-      :host {
+    `      :host {
         display: inline-flex;
         align-items: center;
       }

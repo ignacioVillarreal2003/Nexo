@@ -1,26 +1,25 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ButtonComponent } from '../button/button.component';
+import { IconComponent } from '../icon/icon.component';
 import { TranslationService } from '@core/services/i18n';
 
 @Component({
   selector: 'app-page-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonComponent],
+  imports: [RouterLink, IconComponent],
   template: `
     <div class="ph">
       <div class="ph__heading">
         @if (backLink()) {
-          <app-button
+          <a
             class="ph__back"
-            variant="primary"
-            size="sm"
-            icon="arrow-left"
-            iconOnly
             [routerLink]="backLink()"
             [queryParams]="backQueryParams()"
             [attr.aria-label]="backLabel()"
-          />
+            [title]="backLabel()"
+          >
+            <app-icon name="arrow-left" [size]="18"/>
+          </a>
         }
         <div class="ph__text">
           <h1 class="ph__title">{{ title() }}</h1>
@@ -35,8 +34,7 @@ import { TranslationService } from '@core/services/i18n';
     </div>
   `,
   styles: [
-    `
-      .ph {
+    `      .ph {
         display: flex;
         align-items: flex-end;
         justify-content: space-between;
@@ -50,7 +48,28 @@ import { TranslationService } from '@core/services/i18n';
         gap: var(--space-md);
       }
       .ph__back {
+        display: grid;
+        place-items: center;
         flex-shrink: 0;
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        box-shadow: inset 0 0 0 1px var(--border);
+        color: var(--text-muted);
+        transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard),
+          box-shadow var(--duration-fast) var(--ease-standard);
+
+        &:hover {
+          background: var(--surface-muted);
+          box-shadow: inset 0 0 0 1px var(--border-strong);
+          color: var(--text);
+        }
+
+        &:focus-visible {
+          outline: none;
+          box-shadow: var(--focus-ring);
+        }
       }
       .ph__title {
         font-family: var(--font-display);

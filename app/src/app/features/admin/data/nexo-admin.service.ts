@@ -7,6 +7,9 @@ import {
   CatalogStatus,
   Source,
   SourceRequest,
+  SourceSuggestion,
+  TopicSuggestion,
+  TopicSuggestionRequest,
   TopicDetail,
   TopicRequest,
 } from '@core/models/catalog';
@@ -14,6 +17,7 @@ import {
   CollectionState,
   ContentItem,
   ContentReviewRequest,
+  ContentSort,
   ContentStatistics,
   ContentStatus,
   DeliveryRun,
@@ -29,7 +33,6 @@ import {DeliveryApiService} from '@core/services/delivery';
 import {SubscriptionApiService} from '@core/services/subscription';
 import {TopicApiService} from '@core/services/topic';
 
-/** Administración de Nexo: catálogo, contenidos, pipeline y entregas, repartidos en sus servicios. */
 @Injectable({providedIn: 'root'})
 export class NexoAdminService {
   private readonly topics = inject(TopicApiService);
@@ -38,7 +41,6 @@ export class NexoAdminService {
   private readonly deliveries = inject(DeliveryApiService);
   private readonly collector = inject(CollectorApiService);
 
-  // ---------- catálogo ----------
   categories(): Observable<Category[]> {
     return this.topics.get<Category[]>('/api/v1/administration/categories');
   }
@@ -55,6 +57,10 @@ export class NexoAdminService {
 
   topicDetails(): Observable<TopicDetail[]> {
     return this.topics.get<TopicDetail[]>('/api/v1/administration/topics');
+  }
+
+  topicDetail(id: string): Observable<TopicDetail> {
+    return this.topics.get<TopicDetail>(`/api/v1/administration/topics/${id}`);
   }
 
   saveTopic(id: string | null, body: TopicRequest): Observable<TopicDetail> {
@@ -81,8 +87,19 @@ export class NexoAdminService {
     return this.topics.patch<Source>(`/api/v1/administration/sources/${id}/status`, {status});
   }
 
-  // ---------- contenidos ----------
-  searchContents(query: {status?: ContentStatus | ''; topicId?: string; search?: string; page?: number}):
+  suggestTopic(request: TopicSuggestionRequest): Observable<TopicSuggestion> {
+    return this.collector.post<TopicSuggestion>('/api/v1/topic-suggestions', request);
+  }
+
+  suggestSource(url: string): Observable<SourceSuggestion> {
+    return this.collector.post<SourceSuggestion>('/api/v1/source-suggestions', {url});
+  }
+
+  content(id: string): Observable<ContentItem> {
+    return this.contents.get<ContentItem>(`/api/v1/administration/contents/${id}`);
+  }
+
+  searchContents(query: {status?: ContentStatus | ''; topicId?: string; search?: string; sort?: ContentSort; page?: number}):
     Observable<PageResponse<ContentItem>> {
     return this.contents.getPage<ContentItem>('/api/v1/administration/contents', {...query, size: 20});
   }
@@ -95,7 +112,6 @@ export class NexoAdminService {
     return this.contents.get<ContentStatistics>('/api/v1/administration/contents/statistics');
   }
 
-  // ---------- pipeline ----------
   runs(page = 0): Observable<PageResponse<PipelineRun>> {
     return this.contents.getPage<PipelineRun>('/api/v1/administration/pipeline-runs', {page, size: 20});
   }
@@ -112,7 +128,6 @@ export class NexoAdminService {
     return this.collector.get<CollectionState>('/api/v1/collections/current');
   }
 
-  // ---------- entregas ----------
   deliveryRuns(page = 0): Observable<PageResponse<DeliveryRun>> {
     return this.deliveries.getPage<DeliveryRun>('/api/v1/administration/delivery-runs', {page, size: 20});
   }

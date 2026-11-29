@@ -32,7 +32,6 @@ export const routes: Routes = [
         loadChildren: () => import('@features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
       },
       {
-        // Mi día, explorar, mis tópicos, favoritos e historial comparten el riel de la sección.
         path: '',
         loadChildren: () => import('@features/feed/feed.routes').then((m) => m.FEED_ROUTES),
       },

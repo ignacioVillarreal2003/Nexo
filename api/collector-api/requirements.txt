@@ -1,0 +1,11 @@
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic-settings==2.16.3
+httpx==0.29.0
+feedparser==6.0.14
+trafilatura==2.4.0
+aiokafka==0.15.0
+apscheduler==3.11.3
+pyjwt[crypto]==2.15.1
+prometheus-fastapi-instrumentator==8.1.0
+# Las dependencias transitivas quedan fijadas en constraints.txt.

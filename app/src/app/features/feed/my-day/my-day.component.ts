@@ -1,12 +1,13 @@
 import {ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {distinctUntilChanged, map} from 'rxjs';
+import {EMPTY, Subject, catchError, distinctUntilChanged, map, switchMap} from 'rxjs';
 import {AppError} from '@core/models/api.model';
 import {FeedItem, TopicCount} from '@core/models/feed';
 import {TranslationService} from '@core/services/i18n';
 import {TranslatePipe} from '@core/services/i18n/translate.pipe';
 import {ToastService} from '@core/services/toast.service';
+import {RouterLink} from '@angular/router';
 import {ButtonComponent} from '@shared/ui/button/button.component';
 import {DialogService} from '@shared/ui/dialog/dialog.service';
 import {EmptyStateComponent} from '@shared/ui/empty-state/empty-state.component';
@@ -34,10 +35,6 @@ function fold(text: string | null | undefined): string {
   return (text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/**
- * "Mi día": lo entregado hoy, con búsqueda y filtro por tópico. Los días anteriores están en Historial.
- * Acepta `?date=` para abrir un día puntual (los avisos de días pasados enlazan así).
- */
 @Component({
   selector: 'app-my-day',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +42,7 @@ function fold(text: string | null | undefined): string {
     PageHeaderComponent,
     PaginationComponent,
     ButtonComponent,
+    RouterLink,
     EmptyStateComponent,
     FilterToggleComponent,
     IconComponent,
@@ -75,12 +73,11 @@ export class MyDayComponent {
   readonly query = signal('');
   readonly topicId = signal('');
   readonly filtersOpen = signal(false);
-  /** Content for newly followed topics is being collected right now; the page retries on its own. */
   readonly collecting = signal(false);
   private collectingTimer: ReturnType<typeof setTimeout> | null = null;
   private collectingAttempts = 0;
-  /** Today's day is prepared on its own at most once per visit, when it opens empty. */
   private autoPrepared = false;
+  private readonly load$ = new Subject<string | undefined>();
 
   readonly isToday = computed(() => !this.date() || this.date() === this.today());
   readonly hasSubscriptions = computed(() =>
@@ -88,7 +85,6 @@ export class MyDayComponent {
   );
   readonly hasCriteria = computed(() => !!this.query().trim() || !!this.topicId());
 
-  /** The day's items after search and topic filter (both in memory: a day holds a few dozen at most). */
   readonly visible = computed(() => {
     const q = fold(this.query().trim());
     const topic = this.topicId();
@@ -98,7 +94,6 @@ export class MyDayComponent {
 
   readonly pager = clientPagination(this.visible);
 
-  /** Búsqueda, filtro y página en la URL (la fecha ya estaba: `?date=`). */
   private readonly urlState = (() => {
     const params = syncUrlState(() => ({
       q: this.query().trim(), topic: this.topicId(), page: pageToUrl(this.pager.page()),
@@ -111,6 +106,28 @@ export class MyDayComponent {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.clearCollectingTimer());
+    // switchMap drops the answer of a previously chosen date that arrives after a newer one.
+    this.load$
+      .pipe(
+        switchMap((date) =>
+          this.feed.day(date).pipe(
+            catchError((e: AppError) => {
+              this.loading.set(false);
+              this.toast.error(e.message);
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((view) => {
+        this.date.set(view.date);
+        this.today.set(view.today);
+        this.items.set([...view.items]);
+        this.topics.set(view.topics);
+        this.loading.set(false);
+        this.autoPrepare(view.items.length);
+      });
     this.route.queryParamMap
       .pipe(map((params) => params.get('date') ?? ''), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe((date) => this.load(date || undefined));
@@ -166,7 +183,6 @@ export class MyDayComponent {
     this.pager.goTo(page);
   }
 
-  /** "Buscar más": completa el día con lo nuevo que haya; si algún tópico se está recopilando, reintenta solo. */
   refresh(automatic = false): void {
     if (!automatic) {
       this.collectingAttempts = 0;
@@ -195,7 +211,6 @@ export class MyDayComponent {
     });
   }
 
-  /** Manda por mail todas las noticias del día, cada vez que se pide. */
   emailMe(): void {
     this.emailing.set(true);
     this.feed.emailMe().subscribe({
@@ -220,7 +235,6 @@ export class MyDayComponent {
     });
   }
 
-  /** While topics are being collected, ask again every 30 s for up to 5 minutes. */
   private scheduleRetry(): void {
     if (this.collectingAttempts >= COLLECTING_MAX_ATTEMPTS) {
       this.collecting.set(false);
@@ -239,26 +253,9 @@ export class MyDayComponent {
 
   private load(date?: string): void {
     this.loading.set(true);
-    this.feed.day(date).subscribe({
-      next: (view) => {
-        this.date.set(view.date);
-        this.today.set(view.today);
-        this.items.set([...view.items]);
-        this.topics.set(view.topics);
-        this.loading.set(false);
-        this.autoPrepare(view.items.length);
-      },
-      error: (e: AppError) => {
-        this.loading.set(false);
-        this.toast.error(e.message);
-      },
-    });
+    this.load$.next(date);
   }
 
-  /**
-   * Sin botón de "preparar mi día": si hoy está vacío y la persona sigue tópicos (por ejemplo, recién empezó),
-   * el día se completa solo. Si algún tópico todavía se está recopilando, refresh() reintenta cada 30 s.
-   */
   private autoPrepare(itemCount: number): void {
     if (this.autoPrepared || itemCount > 0 || !this.isToday()) {
       return;

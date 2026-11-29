@@ -14,7 +14,6 @@
   flex-wrap: wrap;
 }
 
-// Temas: una grilla pareja de tarjetas del mismo tamaño, tantas columnas como entren.
 .ap__options--grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

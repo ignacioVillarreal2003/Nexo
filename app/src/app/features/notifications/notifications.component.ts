@@ -97,7 +97,6 @@ export class NotificationsComponent implements OnInit {
   readonly search = new FormControl<string>('', { nonNullable: true });
   readonly category = new FormControl<string>('', { nonNullable: true });
   readonly severity = new FormControl<string>('', { nonNullable: true });
-  // Copias como signals de los controles, para escribirlas en la URL.
   private readonly searchTerm = signal('');
   private readonly categoryValue = signal('');
   private readonly severityValue = signal('');
@@ -124,7 +123,6 @@ export class NotificationsComponent implements OnInit {
     () => this.unreadOnly() || !!this.search.value || !!this.category.value || !!this.severity.value,
   );
 
-  /** Búsqueda, filtros y página en la URL, como en el resto de los listados. */
   private readonly urlState = (() => {
     const params = syncUrlState(() => ({
       q: this.searchTerm().trim(),
@@ -153,7 +151,6 @@ export class NotificationsComponent implements OnInit {
     this.category.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.reload());
     this.severity.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.reload());
 
-    // Live arrivals land at the top of the inbox without a refresh.
     this.service.incoming$.pipe(takeUntilDestroyed()).subscribe((notification) => {
       this.prepend(notification);
     });
@@ -168,7 +165,6 @@ export class NotificationsComponent implements OnInit {
     this.load();
   }
 
-  /** Estado (todas / sin leer), categoría e importancia, en el mismo diálogo de filtros que el resto. */
   openFilters(): void {
     this.filtersOpen.set(true);
     const t = (key: string) => this.i18n.translate(key);
@@ -326,7 +322,6 @@ export class NotificationsComponent implements OnInit {
     };
   }
 
-  /** Inserts a streamed notification, as long as the current view would have listed it. */
   private prepend(notification: AppNotification): void {
     if (this.page() !== 0 || !this.matchesFilters(notification)) {
       return;
@@ -357,7 +352,6 @@ export class NotificationsComponent implements OnInit {
     this.items.update((list) => list.map((n) => (n.id === id ? { ...n, ...changes } : n)));
   }
 
-  /** Los avisos del resumen diario traen la ruta de Mi día para esa fecha en {@code data.link}. */
   private linkFor(item: AppNotification): string | null {
     const link = item.data?.['link'];
     return link && link.startsWith('/') ? link : null;

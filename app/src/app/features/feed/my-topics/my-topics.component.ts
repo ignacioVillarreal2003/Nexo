@@ -1,4 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {DatePipe} from '@angular/common';
 import {RouterLink} from '@angular/router';
 import {AppError} from '@core/models/api.model';
 import {Subscription} from '@core/models/feed';
@@ -30,14 +31,11 @@ function fold(text: string | null | undefined): string {
   return (text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
-/**
- * Tópicos que sigue el usuario y cuántos contenidos quiere de cada uno por día, con búsqueda y los mismos
- * filtros que Explorar (tipo, país y categoría). La suscripción no trae tipo ni país: salen del catálogo.
- */
 @Component({
   selector: 'app-my-topics',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DatePipe,
     RouterLink,
     PageHeaderComponent,
     PaginationComponent,
@@ -69,10 +67,8 @@ export class MyTopicsComponent {
   readonly filterCount = computed(() => [this.category(), this.kind(), this.country()].filter(Boolean).length);
   readonly hasCriteria = computed(() => !!this.query().trim() || this.filterCount() > 0);
 
-  /** Tópicos del catálogo por id: de ahí salen el tipo y el país de cada suscripción. */
   private readonly topicsById = signal<ReadonlyMap<string, Topic>>(new Map());
 
-  /** Países de los tópicos que sigo, para el filtro. */
   readonly countries = computed(() => {
     const byId = this.topicsById();
     const codes = new Set(this.items().map((s) => byId.get(s.topicId)?.countryCode).filter(Boolean));
@@ -80,7 +76,6 @@ export class MyTopicsComponent {
       .sort((a, b) => a.name.localeCompare(b.name));
   });
 
-  /** Categorías de los tópicos que sigo, para el filtro. */
   readonly categories = computed(() =>
     [...new Set(this.items().map((s) => s.categoryName).filter((c): c is string => !!c))].sort());
 
@@ -100,7 +95,6 @@ export class MyTopicsComponent {
   });
   readonly pager = clientPagination(this.rows);
 
-  /** Búsqueda, filtro y página en la URL. */
   private readonly urlState = (() => {
     const params = syncUrlState(() => ({
       q: this.query().trim(), kind: this.kind(), country: this.country(), category: this.category(),
@@ -113,9 +107,6 @@ export class MyTopicsComponent {
     this.pager.goTo(pageFromUrl(params));
     return params;
   })();
-  readonly optimistic = signal<ReadonlyMap<string, number>>(new Map());
-  private readonly pending = new Map<string, ReturnType<typeof setTimeout>>();
-
   constructor() {
     this.catalog.categories().subscribe({
       next: (categories) => this.topicsById.set(new Map(categories.flatMap((c) => c.topics).map((t) => [t.id, t]))),
@@ -199,29 +190,6 @@ export class MyTopicsComponent {
 
   countryLabel(code: string | null | undefined): string {
     return countryName(code, this.i18n.locale());
-  }
-
-  /** El cambio se ve al instante y se guarda tras una pausa breve para agrupar varios clics. */
-  change(subscription: Subscription, delta: number): void {
-    const limit = Math.min(50, Math.max(1, this.limitOf(subscription) + delta));
-    if (limit === this.limitOf(subscription)) {
-      return;
-    }
-    clearTimeout(this.pending.get(subscription.topicId));
-    this.pending.set(
-      subscription.topicId,
-      setTimeout(() => {
-        this.subscriptions.updateDailyLimit(subscription.topicId, limit).subscribe({
-          error: (e: AppError) => this.toast.error(e.message),
-        });
-      }, 400),
-    );
-    // Vista optimista mientras se guarda.
-    this.optimistic.set(new Map(this.optimistic()).set(subscription.topicId, limit));
-  }
-
-  limitOf(subscription: Subscription): number {
-    return this.optimistic().get(subscription.topicId) ?? subscription.dailyLimit;
   }
 
   remove(subscription: Subscription): void {

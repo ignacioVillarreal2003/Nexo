@@ -11,6 +11,7 @@ import {SpinnerComponent} from '@shared/ui/spinner/spinner.component';
 import {EmptyStateComponent} from '@shared/ui/empty-state/empty-state.component';
 import {PaginationComponent} from '@shared/ui/pagination/pagination.component';
 import {PageHeaderComponent} from '@shared/ui/page-header/page-header.component';
+import {pageFromUrl, pageToUrl, syncUrlState} from '@shared/utils/url-state';
 import {RelativeTimePipe} from '@shared/pipes/relative-time.pipe';
 
 const ACTION_ICONS: Record<string, IconName> = {
@@ -61,6 +62,12 @@ export class ActivityComponent implements OnInit {
   readonly totalPages = signal(0);
   readonly first = signal(true);
   readonly last = signal(true);
+
+  private readonly urlState = (() => {
+    const params = syncUrlState(() => ({page: pageToUrl(this.page())}));
+    this.page.set(pageFromUrl(params));
+    return params;
+  })();
 
   ngOnInit(): void {
     this.load();

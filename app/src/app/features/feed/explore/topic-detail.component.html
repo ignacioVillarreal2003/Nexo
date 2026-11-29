@@ -1,0 +1,131 @@
+@if (loading()) {
+  <div class="tpd__loading">
+    <app-skeleton height="56px" radius="var(--radius-md)"/>
+    <app-skeleton height="200px" radius="var(--radius-xl, var(--radius-lg))"/>
+    <app-skeleton height="240px" radius="var(--radius-lg)"/>
+  </div>
+} @else if (notFound()) {
+  <app-empty-state icon="search" [title]="'feed.explore.detail.notFound' | t">
+    <app-button variant="secondary" icon="arrow-left" routerLink="/explore">{{ 'nav.explore' | t }}</app-button>
+  </app-empty-state>
+} @else if (topic(); as t) {
+  <app-page-header [title]="t.name" [subtitle]="t.categoryName" backLink="/explore">
+    <app-button variant="secondary" [icon]="following() ? 'heart-minus' : 'heart-plus'" [loading]="busy()" (click)="toggle()">
+      {{ (following() ? 'feed.topics.unfollow' : 'feed.explore.follow') | t }}
+    </app-button>
+  </app-page-header>
+
+  <section class="tpd__hero">
+    <div class="tpd__hero-main">
+      <app-topic-badge [icon]="t.icon" [size]="72"/>
+      <div class="tpd__hero-text">
+        <p class="tpd__desc">{{ t.description || ('feed.explore.detail.noDescription' | t) }}</p>
+        <span class="tpd__status" [class.tpd__status--on]="following()">
+          <app-icon [name]="following() ? 'check-circle' : 'info'" [size]="14"/>
+          {{ (following() ? 'feed.explore.detail.followingHint' : 'feed.explore.detail.notFollowingHint') | t }}
+        </span>
+      </div>
+    </div>
+    <dl class="tpd__metrics">
+      <div class="tpd__metric">
+        <dt>{{ 'feed.explore.detail.lastWeek' | t }}</dt>
+        <dd>{{ summary() ? summary()!.publishedLast7Days : '–' }}</dd>
+      </div>
+      <div class="tpd__metric">
+        <dt>{{ 'feed.explore.detail.sourcesCount' | t }}</dt>
+        <dd>{{ sources() ? sources()!.length : '–' }}</dd>
+      </div>
+      <div class="tpd__metric">
+        <dt>{{ 'feed.explore.detail.keywordsCount' | t }}</dt>
+        <dd>{{ t.keywords.length }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="tpd__section">
+    <header class="tpd__section-head">
+      <h2 class="tpd__section-title">{{ 'feed.explore.detail.latest' | t }}</h2>
+      <p class="tpd__section-hint">{{ 'feed.explore.detail.latestHint' | t }}</p>
+    </header>
+    @if (summary() === null) {
+      <div class="tpd__articles">
+        @for (i of [1, 2]; track i) {
+          <app-skeleton height="150px" radius="var(--radius-lg)"/>
+        }
+      </div>
+    } @else if (summary()!.latest.length) {
+      <div class="tpd__articles">
+        @for (c of summary()!.latest; track c.id) {
+          <a class="tpd__article" [href]="c.originalUrl" target="_blank" rel="noopener noreferrer">
+            <span class="tpd__article-meta">
+              @if (c.sourceName) {
+                <span class="tpd__article-source">{{ c.sourceName }}</span>
+              }
+              <span>{{ c.publishedAt | relativeTime }}</span>
+            </span>
+            <span class="tpd__article-title">{{ c.title }}</span>
+            @if (c.summary) {
+              <span class="tpd__article-summary">{{ c.summary }}</span>
+            }
+            <span class="tpd__article-open">
+              {{ 'feed.explore.detail.readStory' | t }} <app-icon name="arrow-right" [size]="14"/>
+            </span>
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="tpd__empty-block">
+        <span class="tpd__empty-icon"><app-icon name="newspaper" [size]="22"/></span>
+        <div>
+          <p class="tpd__empty-title">{{ 'feed.explore.detail.noContentTitle' | t }}</p>
+          <p class="tpd__empty-text">{{ 'feed.explore.detail.noContentYet' | t }}</p>
+        </div>
+        @if (!following()) {
+          <app-button variant="secondary" icon="heart-plus" [loading]="busy()" (click)="toggle()">
+            {{ 'feed.explore.follow' | t }}
+          </app-button>
+        }
+      </div>
+    }
+  </section>
+
+  <div class="tpd__pair">
+    <section class="tpd__section tpd__panel">
+      <header class="tpd__section-head">
+        <h2 class="tpd__section-title">{{ 'feed.explore.lookingFor' | t }}</h2>
+        <p class="tpd__section-hint">{{ 'feed.explore.detail.keywordsHint' | t }}</p>
+      </header>
+      @if (t.keywords.length) {
+        <div class="tpd__chips">
+          @for (k of t.keywords; track k) {
+            <span class="tpd__chip">{{ k }}</span>
+          }
+        </div>
+      } @else {
+        <p class="tpd__muted">–</p>
+      }
+    </section>
+
+    <section class="tpd__section tpd__panel">
+      <header class="tpd__section-head">
+        <h2 class="tpd__section-title">{{ 'feed.explore.detail.sources' | t }}</h2>
+        <p class="tpd__section-hint">{{ 'feed.explore.detail.sourcesHint' | t }}</p>
+      </header>
+      @if (sources() === null) {
+        <app-skeleton height="140px" radius="var(--radius-md)"/>
+      } @else if (sources()!.length) {
+        <ul class="tpd__sources">
+          @for (s of sources(); track s.name) {
+            <li class="tpd__source">
+              <span class="tpd__source-icon"><app-icon name="link" [size]="14"/></span>
+              <span class="tpd__source-name">{{ s.name }}</span>
+              <span class="tpd__source-type">{{ 'feed.explore.sourceType.' + s.type | t }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="tpd__muted">{{ 'feed.explore.detail.noSources' | t }}</p>
+      }
+    </section>
+  </div>
+}

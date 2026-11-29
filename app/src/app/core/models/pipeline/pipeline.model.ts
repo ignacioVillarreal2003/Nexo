@@ -28,6 +28,8 @@ export interface ContentItem {
   readonly topicIds: readonly string[];
 }
 
+export type ContentSort = 'NEWEST' | 'OLDEST' | 'QUALITY';
+
 export interface ContentReviewRequest {
   title?: string;
   summary?: string;
@@ -89,7 +91,6 @@ export interface DeliveryStatistics {
   readonly deliveriesLast24Hours: number;
   readonly deliveriesLast7Days: number;
   readonly readLast7Days: number;
-  readonly favorites: number;
   readonly usersServedLast7Days: number;
 }
 

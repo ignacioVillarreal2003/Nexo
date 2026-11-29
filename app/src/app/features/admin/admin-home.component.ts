@@ -2,9 +2,8 @@ import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {Router} from '@angular/router';
 import {AuthenticationService} from '@core/services/authentication/authentication.service';
 
-/** Entrada al panel: lleva a la primera sección para la que el usuario tiene permiso. */
 const LANDINGS: ReadonlyArray<{link: string; permissions: string[]}> = [
-  {link: 'pipeline', permissions: ['PIPELINE_READ', 'DELIVERY_MANAGE', 'STATISTICS_READ']},
+  {link: 'overview', permissions: ['PIPELINE_READ', 'DELIVERY_MANAGE', 'STATISTICS_READ']},
   {link: 'catalog', permissions: ['TOPIC_MANAGE']},
   {link: 'contents', permissions: ['CONTENT_REVIEW']},
   {link: 'users', permissions: ['USER_READ']},

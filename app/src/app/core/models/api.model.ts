@@ -27,12 +27,6 @@ export function emptyPage<T>(size = 20): PageResponse<T> {
   return { content: [], page: 0, size, totalElements: 0, totalPages: 0, first: true, last: true };
 }
 
-export interface BulkOperationResponse {
-  readonly successCount: number;
-  readonly failureCount: number;
-  readonly failures: ReadonlyArray<{ readonly id: string; readonly reason: string }>;
-}
-
 export interface AppError {
   readonly status: number;
   readonly code: string;

@@ -1,0 +1,210 @@
+<app-page-header [title]="(id() ? 'admin.catalog.editTopic' : 'admin.catalog.newTopic') | t"
+                 [subtitle]="'admin.catalog.topicSubtitle' | t" [backLink]="catalogLink">
+  @if (!loading() && !notFound() && showForm()) {
+    <app-button variant="secondary" icon="check" [loading]="saving()" (click)="save()">{{ 'common.save' | t }}</app-button>
+  }
+</app-page-header>
+
+@if (loading()) {
+  <div class="afp__loading">
+    @for (h of ['200px', '280px', '220px']; track $index) {
+      <app-skeleton [height]="h" radius="var(--radius-lg)"/>
+    }
+  </div>
+} @else if (notFound()) {
+  <app-empty-state icon="search" [title]="'admin.catalog.notFound' | t">
+    <app-button variant="secondary" icon="arrow-left" [routerLink]="catalogLink">{{ 'common.back' | t }}</app-button>
+  </app-empty-state>
+} @else {
+  <div class="afp__main">
+    @if (!id()) {
+      <div class="afp__choices afp__choices--2" role="radiogroup">
+        @for (m of modes; track m.id) {
+          <button type="button" class="afp__choice" role="radio" [class.afp__choice--active]="mode() === m.id"
+                  [attr.aria-checked]="mode() === m.id" (click)="mode.set(m.id)">
+            <span class="afp__choice-icon"><app-icon [name]="m.icon" [size]="18"/></span>
+            <span class="afp__choice-text">
+              <span class="afp__choice-title">{{ m.title | t }}</span>
+              <span class="afp__choice-desc">{{ m.description | t }}</span>
+            </span>
+          </button>
+        }
+      </div>
+
+      @if (mode() === 'ai') {
+        <section class="afp-sec">
+          <header class="afp-sec__head">
+            <span class="afp-sec__icon"><app-icon name="sparkles" [size]="18"/></span>
+            <div class="afp-sec__text">
+              <h2 class="afp-sec__title">{{ 'admin.catalog.ai.title' | t }}</h2>
+              <p class="afp-sec__hint">{{ 'admin.catalog.ai.hint' | t }}</p>
+            </div>
+          </header>
+          <form class="afp-sec__body" [formGroup]="aiForm" (ngSubmit)="generate('ALL')">
+            <app-text-field formControlName="name" [label]="'admin.catalog.field.name' | t" required
+                            [placeholder]="'admin.catalog.placeholder.topicName' | t"
+                            [invalid]="aiForm.controls.name.touched && aiForm.controls.name.invalid"/>
+            <app-textarea formControlName="idea" [rows]="2" [label]="'admin.catalog.ai.idea' | t"
+                          [placeholder]="'admin.catalog.ai.ideaPlaceholder' | t"/>
+            <div>
+              <app-button type="submit" variant="secondary" icon="sparkles" [loading]="generating() === 'ALL'"
+                          [disabled]="!!generating()">
+                {{ 'admin.catalog.ai.generate' | t }}
+              </app-button>
+            </div>
+          </form>
+        </section>
+      }
+    }
+
+    @if (showForm()) {
+      <form class="afp__main" [formGroup]="form" (ngSubmit)="save()">
+        <section class="afp-sec">
+          <header class="afp-sec__head">
+            <span class="afp-sec__icon"><app-icon name="info" [size]="18"/></span>
+            <div class="afp-sec__text">
+              <h2 class="afp-sec__title">{{ 'admin.catalog.section.general' | t }}</h2>
+              <p class="afp-sec__hint">{{ 'admin.catalog.section.generalHint' | t }}</p>
+            </div>
+            <app-button variant="secondary" size="sm" icon="sparkles" [loading]="generating() === 'GENERAL'"
+                        [disabled]="!!generating()" (click)="generate('GENERAL')">
+              {{ 'admin.catalog.ai.improve' | t }}
+            </app-button>
+          </header>
+          <div class="afp-sec__body">
+            <app-text-field formControlName="name" [label]="'admin.catalog.field.name' | t" required
+                            [placeholder]="'admin.catalog.placeholder.topicName' | t"
+                            [invalid]="form.controls.name.touched && form.controls.name.invalid"/>
+            <app-select-field formControlName="categoryId" [label]="'admin.catalog.field.category' | t"
+                              [options]="categoryOptions()"/>
+            <app-textarea formControlName="description" [rows]="3" [label]="'admin.catalog.field.description' | t"
+                          [placeholder]="'admin.catalog.placeholder.topicDescription' | t"/>
+          </div>
+        </section>
+
+        <section class="afp-sec">
+          <header class="afp-sec__head">
+            <span class="afp-sec__icon"><app-icon name="search" [size]="18"/></span>
+            <div class="afp-sec__text">
+              <h2 class="afp-sec__title">{{ 'admin.catalog.section.search' | t }}</h2>
+              <p class="afp-sec__hint">{{ 'admin.catalog.section.searchHint' | t }}</p>
+            </div>
+            <app-button variant="secondary" size="sm" icon="sparkles" [loading]="generating() === 'DETAILS'"
+                        [disabled]="!!generating()" (click)="generate('DETAILS')">
+              {{ 'admin.catalog.ai.improve' | t }}
+            </app-button>
+          </header>
+          <div class="afp-sec__body">
+            <div class="afp__field">
+              <span class="afp__label">{{ 'admin.catalog.field.keywords' | t }}</span>
+              <div class="afp__chips" (click)="keywordInput.focus()">
+                @for (k of keywords(); track k) {
+                  <span class="afp__chip">
+                    {{ k }}
+                    <button type="button" class="afp__chip-remove" (click)="removeKeyword(k)"
+                            [attr.aria-label]="'admin.catalog.field.removeKeyword' | t: {keyword: k}">
+                      <app-icon name="x" [size]="12"/>
+                    </button>
+                  </span>
+                }
+                <input #keywordInput class="afp__chip-input" type="text"
+                       [placeholder]="'admin.catalog.field.keywordsPlaceholder' | t"
+                       [attr.aria-label]="'admin.catalog.field.keywords' | t"
+                       (keydown)="onKeywordKey($event, keywordInput)" (blur)="commitKeyword(keywordInput)"/>
+              </div>
+            </div>
+            <app-text-field formControlName="searchQuery" [label]="'admin.catalog.field.searchQuery' | t"
+                            [placeholder]="'admin.catalog.placeholder.searchQuery' | t"/>
+            <app-text-field formControlName="minimumRelevance" type="number" inputmode="decimal"
+                            [label]="'admin.catalog.field.minimumRelevance' | t" placeholder="0.55"/>
+            <app-number-stepper formControlName="maximumItemsPerRun" [label]="'admin.catalog.field.maximumItems' | t"
+                                min="1" max="200"/>
+            <app-text-field formControlName="arxivCategories" [label]="'admin.catalog.field.arxiv' | t"
+                            [placeholder]="'admin.catalog.placeholder.arxiv' | t"/>
+          </div>
+        </section>
+
+        <section class="afp-sec">
+          <header class="afp-sec__head">
+            <span class="afp-sec__icon"><app-icon name="link" [size]="18"/></span>
+            <div class="afp-sec__text">
+              <h2 class="afp-sec__title">{{ 'admin.catalog.field.sources' | t }}</h2>
+              <p class="afp-sec__hint">{{ 'admin.catalog.field.sourcesHint' | t }}</p>
+            </div>
+            <span class="afp__counter">{{ 'admin.catalog.sourcesSelected' | t: {count: selectedCount()} }}</span>
+            <app-button variant="secondary" size="sm" icon="sparkles" [loading]="generating() === 'SOURCES'"
+                        [disabled]="!!generating()" (click)="generate('SOURCES')">
+              {{ 'admin.catalog.ai.moreSources' | t }}
+            </app-button>
+          </header>
+          <div class="afp-sec__body">
+            @if (newSources().length) {
+              <div class="afp__field">
+                <div class="afp__label-row">
+                  <span class="afp__label">{{ 'admin.catalog.newSources' | t }}</span>
+                  <span class="afp__counter">{{ 'admin.catalog.newSourcesHint' | t }}</span>
+                </div>
+                <div class="afp__sources">
+                  @for (s of newSources(); track s.url) {
+                    @let active = selectedNew().has(s.url);
+                    <button type="button" class="afp__source" [class.afp__source--active]="active" role="checkbox"
+                            [attr.aria-checked]="active" (click)="toggleNewSource(s.url)">
+                      <span class="afp__source-check">
+                        @if (active) {
+                          <app-icon name="check" [size]="14"/>
+                        }
+                      </span>
+                      <span class="afp__source-text">
+                        <span class="afp__source-name">{{ s.name }}</span>
+                        <span class="afp__source-type">{{ s.url }}</span>
+                      </span>
+                      <app-badge tone="accent">{{ 'admin.catalog.newBadge' | t }}</app-badge>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+            <div class="afp__sources">
+              @for (s of sources(); track s.id) {
+                @let active = selected().has(s.id);
+                <button type="button" class="afp__source" [class.afp__source--active]="active" role="checkbox"
+                        [attr.aria-checked]="active" (click)="toggleSource(s.id)">
+                  <span class="afp__source-check">
+                    @if (active) {
+                      <app-icon name="check" [size]="14"/>
+                    }
+                  </span>
+                  <span class="afp__source-text">
+                    <span class="afp__source-name">{{ s.name }}</span>
+                    <span class="afp__source-type">{{ ('admin.sources.type.' + s.type + '.title') | t }}</span>
+                  </span>
+                  @if (s.status !== 'ACTIVE') {
+                    <app-badge tone="warning">{{ 'admin.catalog.status.INACTIVE' | t }}</app-badge>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+        </section>
+
+        @if (detail(); as d) {
+          <section class="afp-sec">
+            <header class="afp-sec__head">
+              <span class="afp-sec__icon"><app-icon name="power" [size]="18"/></span>
+              <div class="afp-sec__text">
+                <h2 class="afp-sec__title">{{ 'admin.catalog.col.status' | t }}</h2>
+                <p class="afp-sec__hint">{{ 'admin.catalog.statusHint' | t }}</p>
+              </div>
+              <app-badge [tone]="tone(d.topic.status)">{{ 'admin.catalog.status.' + d.topic.status | t }}</app-badge>
+            </header>
+            <div class="afp-sec__body afp-sec__body--inline">
+              <app-button variant="secondary" icon="power" [loading]="toggling()" (click)="toggleStatus()">
+                {{ (d.topic.status === 'ACTIVE' ? 'admin.catalog.deactivateTopic' : 'admin.catalog.activateTopic') | t }}
+              </app-button>
+            </div>
+          </section>
+        }
+      </form>
+    }
+  </div>
+}

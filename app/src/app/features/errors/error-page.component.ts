@@ -21,8 +21,7 @@ import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.componen
     </div>
   `,
   styles: [
-    `
-      .err {
+    `      .err {
         min-height: 100dvh;
         display: flex;
         align-items: center;

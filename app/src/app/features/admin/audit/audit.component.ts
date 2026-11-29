@@ -20,8 +20,9 @@ import {AdminApiService} from '@core/services/admin/admin-api.service';
 import {AuthenticationService} from '@core/services/authentication/authentication.service';
 import {TranslationService} from '@core/services/i18n';
 import {TranslatePipe} from '@core/services/i18n/translate.pipe';
-import {NotificationAdminService} from '../notifications/data/notification-admin.service';
+import {NotificationAdminService} from '../data/notification-admin.service';
 import {PageHeaderComponent} from '@shared/ui/page-header/page-header.component';
+import {pageFromUrl, pageToUrl} from '@shared/utils/url-state';
 import {CardComponent} from '@shared/ui/card/card.component';
 import {IconComponent} from '@shared/ui/icon/icon.component';
 import {IconName} from '@shared/ui/icon/icons';
@@ -104,23 +105,12 @@ const AUTH_ACTION_VISUALS: Record<string, AuditVisual> = {
   USER_UPDATED: {icon: 'edit', tone: 'accent'},
   USER_DELETED: {icon: 'trash', tone: 'danger'},
   USER_ROLES_UPDATED: {icon: 'shield', tone: 'accent'},
-  USER_PERMISSIONS_UPDATED: {icon: 'shield', tone: 'accent'},
   USER_STATUS_UPDATED: {icon: 'user', tone: 'warning'},
   USER_PHOTO_UPDATED: {icon: 'image', tone: 'accent'},
   USER_PASSWORD_RESET_BY_ADMIN: {icon: 'lock', tone: 'warning'},
   EMAIL_UNVERIFIED_BY_ADMIN: {icon: 'alert-circle', tone: 'warning'},
-  ROLE_CREATED: {icon: 'shield', tone: 'success'},
-  ROLE_UPDATED: {icon: 'shield', tone: 'accent'},
-  ROLE_DELETED: {icon: 'shield', tone: 'danger'},
-  PERMISSION_CREATED: {icon: 'lock', tone: 'success'},
-  PERMISSION_UPDATED: {icon: 'lock', tone: 'accent'},
-  PERMISSION_DELETED: {icon: 'lock', tone: 'danger'},
   SESSION_REVOKED: {icon: 'logout', tone: 'warning'},
   SESSIONS_REVOKED_ALL: {icon: 'logout', tone: 'danger'},
-  SERVICE_CLIENT_CREATED: {icon: 'code', tone: 'success'},
-  SERVICE_CLIENT_UPDATED: {icon: 'code', tone: 'accent'},
-  SERVICE_CLIENT_DELETED: {icon: 'code', tone: 'danger'},
-  SERVICE_CLIENT_SECRET_ROTATED: {icon: 'lock', tone: 'warning'},
   SERVICE_TOKEN_ISSUED: {icon: 'code', tone: 'accent'},
 };
 
@@ -128,10 +118,6 @@ const NOTIFICATION_ACTION_VISUALS: Record<string, AuditVisual> = {
   READ_OTHER_INBOX: {icon: 'eye', tone: 'warning'},
   READ_OTHER_PREFERENCES: {icon: 'eye', tone: 'warning'},
   UPDATE_OTHER_PREFERENCES: {icon: 'edit', tone: 'warning'},
-  CREATE_CATEGORY: {icon: 'plus-circle', tone: 'success'},
-  UPDATE_CATEGORY: {icon: 'edit', tone: 'accent'},
-  DELETE_CATEGORY: {icon: 'trash', tone: 'danger'},
-  REPLAY_DEAD_LETTERS: {icon: 'history', tone: 'warning'},
 };
 
 const ACTION_VISUALS: Record<string, AuditVisual> = {
@@ -145,8 +131,8 @@ const ACTIONS_BY_SOURCE: Record<AuditSource, string[]> = {
 };
 
 const RESOURCE_TYPES_BY_SOURCE: Record<AuditSource, string[]> = {
-  auth: ['User', 'Role', 'Permission', 'ServiceClient', 'UserSession'],
-  notifications: ['NotificationCategory', 'User', 'KafkaTopic'],
+  auth: ['User', 'ServiceClient', 'UserSession'],
+  notifications: ['User'],
 };
 
 const ACTION_FALLBACKS: ReadonlyArray<{pattern: RegExp; visual: AuditVisual}> = [
@@ -304,6 +290,7 @@ export class AuditComponent implements OnInit {
     this.toFilter.setValue(params.get('to') ?? '', {emitEvent: false});
     this.subjectIdFilter.set(params.get('subjectId'));
     this.subjectEmailFilter.set(params.get('subjectEmail'));
+    this.page.set(pageFromUrl(params));
 
     this.userSearch$.pipe(switchMap((term) => this.lookupUsers(term))).subscribe((results) => {
       this.userSearchLoading.set(false);
@@ -381,6 +368,7 @@ export class AuditComponent implements OnInit {
 
   onPageChange(page: number): void {
     this.page.set(page);
+    this.updateQueryParams();
     this.refresh$.next();
   }
 
@@ -656,7 +644,9 @@ export class AuditComponent implements OnInit {
         to: this.toFilter.value || undefined,
         subjectId: source === 'notifications' ? this.subjectIdFilter() ?? undefined : undefined,
         subjectEmail: source === 'notifications' ? this.subjectEmailFilter() ?? undefined : undefined,
+        page: pageToUrl(this.page()) ?? undefined,
       },
+      replaceUrl: true,
     });
   }
 

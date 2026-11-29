@@ -14,8 +14,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, injec
     '(keydown.space)': 'activateFromKeyboard($event)',
   },
   styles: [
-    `
-      :host {
+    `      :host {
         display: block;
         background: var(--surface);
         border: 1px solid var(--border);

@@ -2,11 +2,11 @@ name: nexo-ai
 
 services:
   ai-api:
-    build: ../ai
+    build: ../ai-api
     container_name: nexo-ai-api
     restart: unless-stopped
     ports:
-      - "8096:8096"
+      - "${BIND_ADDRESS:-127.0.0.1}:8096:8096"
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
@@ -16,7 +16,11 @@ services:
       SUMMARY_LANGUAGE: ${SUMMARY_LANGUAGE:-es}
       JWKS_URL: http://nexo-authentication-api:8090/.well-known/json-web-key-set.json
       JWT_ISSUER: ${JWT_ISSUER:-nexo-authentication}
-      HF_HOME: /models
+      # Same Prometheus credentials as the Java services; /metrics is not served without them.
+      MONITORING_USERNAME: ${MONITORING_USERNAME:-prometheus}
+      MONITORING_PASSWORD: ${MONITORING_PASSWORD:-prometheus}
+      DOCS_ENABLED: ${AI_DOCS_ENABLED:-true}
+      LOG_JSON: ${LOG_JSON:-false}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8096/actuator/health')"]
       interval: 15s
@@ -32,11 +36,6 @@ services:
           memory: 1024M
     networks:
       - nexo
-    volumes:
-      - ai-models:/models
-
-volumes:
-  ai-models:
 
 networks:
   nexo:

@@ -2,11 +2,11 @@ name: nexo-notification
 
 services:
   notification-api:
-    build: ../notification
+    build: ../notification-api
     container_name: nexo-notification-api
     restart: unless-stopped
     ports:
-      - "8091:8091"
+      - "${BIND_ADDRESS:-127.0.0.1}:8091:8091"
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       SERVER_PORT: "8091"

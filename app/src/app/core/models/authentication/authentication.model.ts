@@ -14,7 +14,6 @@ export interface RegisterRequest {
   lastName?: string;
   email: string;
   password: string;
-  /** Idioma de la app al registrarse (es | en): los correos salen en ese idioma desde el primero. */
   locale?: string;
 }
 

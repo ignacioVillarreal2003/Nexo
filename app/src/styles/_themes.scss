@@ -41,12 +41,6 @@
 
 :root.dark {
   color-scheme: dark;
-  // Each palette's dark variant also defines a raw shadcn-style --accent
-  // (a muted near-background tint, not a brand color) under
-  // `[data-palette='x'].dark`, which outranks this file's plain `:root` on
-  // specificity — silently overriding the `var(--primary)` mapping above
-  // and leaving accent-colored buttons/badges nearly invisible in dark
-  // mode. Reassert it here at matching specificity to win the tie.
   --accent: var(--primary);
   --accent-hover: var(--primary);
 }

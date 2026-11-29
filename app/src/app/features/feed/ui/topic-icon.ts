@@ -1,9 +1,5 @@
 import {IconName} from '@shared/ui/icon/icons';
 
-/**
- * Los tópicos guardan un nombre de icono libre (el catálogo lo edita la administración); se traduce
- * a uno del set de la app y, si no existe, se usa uno genérico.
- */
 const ALIASES: Record<string, IconName> = {
   memory: 'database',
   smart_toy: 'brain',

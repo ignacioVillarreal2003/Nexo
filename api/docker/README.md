@@ -17,6 +17,10 @@ Todos los `docker-compose` de la plataforma viven acá, separados por responsabi
 
 Cada API tiene su `Dockerfile` en su directorio (`api/<servicio>`). Estos composes solo lo construyen (`build: ../<servicio>`).
 
+Por seguridad, los puertos se publican solo en `127.0.0.1`. Para entrar desde otra máquina hay que definir
+`BIND_ADDRESS=0.0.0.0` en `.env`, después de cambiar las contraseñas de desarrollo. Los comandos de este documento
+leen `.env` desde esta carpeta.
+
 ## 1. Red y configuración (una sola vez)
 
 ```bash
@@ -53,7 +57,7 @@ El orden importa por estas razones:
 - `content` crea el topic `nexo.content.collected`, al que publica el collector. Kafka no crea topics automáticamente.
 - `content` y `delivery` piden su token de servicio a `authentication`.
 
-La primera vez, `ai` descarga el modelo de embeddings (unos 470 MB) en el volumen `ai-models`.
+El modelo de embeddings (unos 470 MB) queda dentro de la imagen de `ai`: la primera construcción tarda más.
 
 ## 3. Frontend
 

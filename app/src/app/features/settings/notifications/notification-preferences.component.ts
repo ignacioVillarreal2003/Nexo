@@ -18,12 +18,14 @@ import {TranslatePipe} from '@core/services/i18n/translate.pipe';
 import {CardComponent} from '@shared/ui/card/card.component';
 import {PageHeaderComponent} from '@shared/ui/page-header/page-header.component';
 import {SpinnerComponent} from '@shared/ui/spinner/spinner.component';
+import {EmptyStateComponent} from '@shared/ui/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-notification-preferences',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CardComponent,
+    EmptyStateComponent,
     PageHeaderComponent,
     SpinnerComponent,
     NotificationPreferencesFormComponent,
@@ -34,6 +36,8 @@ import {SpinnerComponent} from '@shared/ui/spinner/spinner.component';
 
     @if (loading()) {
       <div class="np__loading"><app-spinner/></div>
+    } @else if (!preferences()) {
+      <app-empty-state icon="alert-circle" [title]="'common.error' | t"/>
     } @else {
       <app-card>
         <app-notification-preferences-form
@@ -46,8 +50,7 @@ import {SpinnerComponent} from '@shared/ui/spinner/spinner.component';
     }
   `,
   styles: [
-    `
-      .np__loading {
+    `      .np__loading {
         display: grid;
         place-items: center;
         padding: var(--space-section);
@@ -64,10 +67,6 @@ export class NotificationPreferencesComponent {
   readonly saving = signal(false);
   readonly preferences = signal<NotificationPreferences | null>(null);
 
-  /**
-   * Reading the catalogue needs an administration permission, so the user's
-   * own page lists the categories the platform seeds.
-   */
   readonly categories = computed<PreferenceCategoryRow[]>(() => [
     ...CONFIGURABLE_NOTIFICATION_CATEGORIES.map((code) => this.row(code, false)),
     ...MANDATORY_NOTIFICATION_CATEGORIES.map((code) => this.row(code, true)),
@@ -88,7 +87,10 @@ export class NotificationPreferencesComponent {
         this.preferences.set(prefs);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: (err: AppError) => {
+        this.loading.set(false);
+        this.toast.error(err.message);
+      },
     });
   }
 

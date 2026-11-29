@@ -26,7 +26,6 @@
   gap: var(--space-md);
 }
 
-// Nombre y apellido, uno debajo del otro.
 .pf__fields {
   display: flex;
   flex-direction: column;
@@ -38,8 +37,6 @@
   justify-content: flex-end;
 }
 
-
-// Colores para el avatar: una fila de círculos, el elegido con un check.
 .pf__label {
   display: block;
   margin-bottom: 6px;
@@ -47,7 +44,6 @@
   color: var(--text);
 }
 
-// Con el mismo aspecto que un input: caja de 44px con borde, los círculos adentro.
 .pf__colors {
   display: flex;
   align-items: center;

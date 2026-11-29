@@ -2,11 +2,11 @@ name: nexo-content
 
 services:
   content-api:
-    build: ../content
+    build: ../content-api
     container_name: nexo-content-api
     restart: unless-stopped
     ports:
-      - "8094:8094"
+      - "${BIND_ADDRESS:-127.0.0.1}:8094:8094"
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       SERVER_PORT: "8094"

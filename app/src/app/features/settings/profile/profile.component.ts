@@ -12,7 +12,6 @@ import {ButtonComponent} from '@shared/ui/button/button.component';
 import {TextFieldComponent} from '@shared/ui/form-field/text-field.component';
 import {PageHeaderComponent} from '@shared/ui/page-header/page-header.component';
 
-/** Perfil: el avatar con las iniciales y el nombre y apellido de la persona. */
 @Component({
   selector: 'app-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,7 +38,6 @@ export class ProfileComponent implements OnInit {
   readonly saving = signal(false);
 
   readonly colors = AVATAR_COLOR_KEYS;
-  /** Color elegido; se ve al instante y se guarda en la cuenta. */
   private readonly picked = signal<AvatarColor | null>(null);
   readonly color = computed<AvatarColor>(() =>
     this.picked() ?? ((this.user()?.avatarColor as AvatarColor | null) || 'blue'));

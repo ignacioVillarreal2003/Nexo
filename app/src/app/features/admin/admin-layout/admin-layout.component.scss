@@ -20,7 +20,7 @@
   flex: 1;
   min-width: 0;
   margin-left: 64px;
-  padding-block: var(--space-xl) var(--space-section);
+  padding-block: var(--space-xl) 32px;
   transition: margin-left var(--duration-base) var(--ease-standard);
 
   .adm--expanded & {

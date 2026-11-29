@@ -35,7 +35,7 @@ let uid = 0;
       <input
         [id]="id"
         [type]="resolvedType()"
-        [value]="value"
+        [value]="value()"
         [placeholder]="placeholder()"
         [disabled]="disabledS()"
         [attr.autocomplete]="autocomplete()"
@@ -73,7 +73,7 @@ export class TextFieldComponent implements ControlValueAccessor {
   readonly autocomplete = input<string>('off');
   readonly inputmode = input<string | undefined>(undefined);
 
-  protected value = '';
+  protected readonly value = signal('');
   protected readonly disabledS = signal(false);
   protected readonly reveal = signal(false);
 
@@ -89,12 +89,12 @@ export class TextFieldComponent implements ControlValueAccessor {
   }
 
   onInput(event: Event): void {
-    this.value = (event.target as HTMLInputElement).value;
-    this.onChange(this.value);
+    this.value.set((event.target as HTMLInputElement).value);
+    this.onChange(this.value());
   }
 
   writeValue(value: string): void {
-    this.value = value ?? '';
+    this.value.set(value ?? '');
   }
   registerOnChange(fn: (value: string) => void): void {
     this.onChange = fn;

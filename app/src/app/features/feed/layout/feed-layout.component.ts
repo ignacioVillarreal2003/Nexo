@@ -20,7 +20,6 @@ export class FeedLayoutComponent {
     const follow = this.i18n.translate('feed.nav.group.follow');
     return [
       {label: this.i18n.translate('nav.myDay'), link: '/my-day', icon: 'sun', group: read},
-      {label: this.i18n.translate('nav.favorites'), link: '/favorites', icon: 'star', group: read},
       {label: this.i18n.translate('nav.history'), link: '/history', icon: 'history', group: read},
       {label: this.i18n.translate('nav.explore'), link: '/explore', icon: 'globe', group: follow},
       {label: this.i18n.translate('nav.myTopics'), link: '/topics', icon: 'heart', group: follow},

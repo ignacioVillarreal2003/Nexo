@@ -1,9 +1,5 @@
 import {Routes} from '@angular/router';
 
-/**
- * Sección principal de Nexo: un único riel lateral (como admin y ajustes) con Mi día, el catálogo,
- * los tópicos del usuario y su historial.
- */
 export const FEED_ROUTES: Routes = [
   {
     path: '',
@@ -19,17 +15,19 @@ export const FEED_ROUTES: Routes = [
         loadComponent: () => import('./explore/explore.component').then((m) => m.ExploreComponent),
       },
       {
+        path: 'explore/:slug',
+        loadComponent: () => import('./explore/topic-detail.component').then((m) => m.TopicDetailComponent),
+      },
+      {
+        path: 'news/:id',
+        loadComponent: () => import('./news/news-detail.component').then((m) => m.NewsDetailComponent),
+      },
+      {
         path: 'topics',
         loadComponent: () => import('./my-topics/my-topics.component').then((m) => m.MyTopicsComponent),
       },
       {
-        path: 'favorites',
-        data: {favorites: true},
-        loadComponent: () => import('./history/history.component').then((m) => m.HistoryComponent),
-      },
-      {
         path: 'history',
-        data: {favorites: false},
         loadComponent: () => import('./history/history.component').then((m) => m.HistoryComponent),
       },
     ],

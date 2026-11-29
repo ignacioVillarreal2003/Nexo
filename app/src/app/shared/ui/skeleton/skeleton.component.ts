@@ -11,8 +11,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     '[style.border-radius]': 'radius()',
   },
   styles: [
-    `
-      :host {
+    `      :host {
         display: block;
         background: linear-gradient(
           90deg,

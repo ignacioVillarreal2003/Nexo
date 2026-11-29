@@ -1,0 +1,47 @@
+nexo:
+  security:
+    require-email-verification: ${REQUIRE_EMAIL_VERIFICATION:false}
+    rate-limit:
+      enabled: ${RATE_LIMIT_ENABLED:false}
+    jwt:
+      allow-ephemeral-key: true
+  monitoring:
+    password: ${MONITORING_PASSWORD:prometheus}
+  admin:
+    seed-enabled: ${ADMIN_SEED_ENABLED:true}
+    password: ${ADMIN_PASSWORD:Admin123!}
+  service-clients:
+    collector:
+      secret: ${COLLECTOR_SERVICE_CLIENT_SECRET:nexo-collector-dev-secret}
+    content:
+      secret: ${CONTENT_SERVICE_CLIENT_SECRET:nexo-content-dev-secret}
+    delivery:
+      secret: ${DELIVERY_SERVICE_CLIENT_SECRET:nexo-delivery-dev-secret}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/seed-dev
+    # The service clients are no longer seeded here (ServiceClientProvisioner syncs them from configuration).
+    ignore-migration-patterns: "*:missing"
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true
+
+management:
+  health:
+    mail:
+      enabled: false
+
+logging:
+  level:
+    com.nexo: DEBUG
+    org.hibernate.SQL: DEBUG

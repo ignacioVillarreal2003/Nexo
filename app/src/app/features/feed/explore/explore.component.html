@@ -35,7 +35,7 @@
       <span>{{ 'feed.explore.col.actions' | t }}</span>
     </div>
     @for (t of pager.items(); track t.id) {
-      <div class="ext__row" tabindex="0" role="link" (click)="openDetail(t)" (keydown.enter)="openDetail(t)">
+      <a class="ext__row" [routerLink]="['/explore', t.slug]">
         <span class="ext__name-cell">
           <app-topic-badge [icon]="t.icon" [size]="44"/>
           <span class="ext__text">
@@ -52,11 +52,11 @@
           }
         </span>
         <span class="ext__actions">
-          <app-button variant="secondary" size="sm" icon="heart-plus" [disabled]="busy().has(t.id)" (click)="$event.stopPropagation(); toggle(t)">
+          <app-button variant="secondary" size="sm" icon="heart-plus" [disabled]="busy().has(t.id)" (click)="$event.preventDefault(); $event.stopPropagation(); toggle(t)">
             {{ 'feed.explore.follow' | t }}
           </app-button>
         </span>
-      </div>
+      </a>
     }
   </div>
   <app-pagination [page]="pager.page()" [totalPages]="pager.totalPages()" [first]="pager.first()" [last]="pager.last()"

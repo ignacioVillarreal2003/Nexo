@@ -8,7 +8,6 @@ export interface AppEnvironment {
   readonly contentApiUrl: string;
   readonly deliveryApiUrl: string;
   readonly collectorApiUrl: string;
-  /** Vacío desactiva el inicio de sesión con Google. */
   readonly googleClientId: string;
   readonly defaultLocale: string;
   readonly supportedLocales: readonly string[];

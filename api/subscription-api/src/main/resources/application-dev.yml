@@ -1,0 +1,25 @@
+nexo:
+  security:
+    jwt:
+      json-web-key-set-uri: ${JWT_JSON_WEB_KEY_SET_URI:http://localhost:8090/.well-known/json-web-key-set.json}
+  monitoring:
+    password: ${MONITORING_PASSWORD:prometheus}
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+
+logging:
+  level:
+    com.nexo: DEBUG
+    org.springframework.security: INFO
+
+management:
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0

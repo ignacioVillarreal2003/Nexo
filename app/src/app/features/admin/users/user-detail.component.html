@@ -55,17 +55,6 @@
           {{ (u.emailVerified ? 'admin.users.emailVerified' : 'admin.users.emailUnverified') | t }}
         </app-badge>
       </div>
-
-      @if (u.permissions.length > 0) {
-        <div class="usrd__effective">
-          <span class="usrd__section-label">{{ 'admin.users.effectivePermissions' | t }}</span>
-          <div class="usrd__chips-static">
-            @for (p of u.permissions; track p) {
-              <app-badge tone="neutral">{{ p }}</app-badge>
-            }
-          </div>
-        </div>
-      }
     </app-collapsible-section>
 
     <app-collapsible-section
@@ -116,8 +105,6 @@
         <app-select-field [label]="'admin.users.theme' | t" formControlName="theme" [options]="themeOptions()"/>
         <app-select-field [label]="'admin.users.themeMode' | t" formControlName="themeMode"
                           [options]="themeModeOptions()"/>
-        <app-select-field [label]="'admin.users.timezone' | t" formControlName="timezone"
-                          [options]="timezoneOptions()"/>
         <app-select-field [label]="'admin.users.language' | t" formControlName="locale" [options]="localeOptions()"/>
 
         <div class="usrd__actions">
@@ -262,31 +249,8 @@
         [hint]="'admin.users.rolesHint' | t"
       >
         <app-chip-select [formControl]="rolesControl" [options]="roleChipOptions()"/>
-        @if (!rolesLast()) {
-          <div class="usrd__load-more">
-            <app-load-more-button [loading]="loadingMoreRoles()" (clicked)="loadMoreRoles()"/>
-          </div>
-        }
         <div class="usrd__actions">
           <app-button [loading]="savingRoles()" (click)="saveRoles()">{{ 'admin.users.saveRoles' | t }}</app-button>
-        </div>
-      </app-collapsible-section>
-
-      <app-collapsible-section
-        icon="lock"
-        [title]="'admin.users.directPermissions' | t"
-        [hint]="'admin.users.directPermissionsHint' | t"
-      >
-        <app-chip-select [formControl]="permissionsControl" [options]="permissionChipOptions()"/>
-        @if (!permissionsLast()) {
-          <div class="usrd__load-more">
-            <app-load-more-button [loading]="loadingMorePermissions()" (clicked)="loadMorePermissions()"/>
-          </div>
-        }
-        <div class="usrd__actions">
-          <app-button [loading]="savingPermissions()" (click)="savePermissions()">
-            {{ 'admin.users.savePermissions' | t }}
-          </app-button>
         </div>
       </app-collapsible-section>
     }

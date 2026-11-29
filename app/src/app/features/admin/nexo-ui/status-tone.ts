@@ -16,7 +16,6 @@ const TONES: Record<string, BadgeTone> = {
   REJECTED: 'danger',
 };
 
-/** Tono de badge para un estado de ejecución, contenido o catálogo. */
 export function statusTone(status: string | null | undefined): BadgeTone {
   return (status && TONES[status]) || 'neutral';
 }

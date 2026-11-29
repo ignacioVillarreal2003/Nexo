@@ -18,19 +18,13 @@ import { ButtonComponent } from '@shared/ui/button/button.component';
 import { CheckboxComponent } from '@shared/ui/checkbox/checkbox.component';
 import { IconComponent } from '@shared/ui/icon/icon.component';
 
-/** One row of the preference matrix. Mandatory categories are shown but locked. */
 export interface PreferenceCategoryRow {
   code: string;
   label: string;
-  /** Qué avisos entran en la categoría. */
   description?: string;
   mandatory: boolean;
 }
 
-/**
- * The channel/category preference matrix, shared by the user's own settings
- * page and the administration view that edits another user's preferences.
- */
 @Component({
   selector: 'app-notification-preferences-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -96,8 +90,7 @@ export interface PreferenceCategoryRow {
     </form>
   `,
   styles: [
-    `
-      .npf__row {
+    `      .npf__row {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -201,8 +194,6 @@ export class NotificationPreferencesFormComponent {
   });
 
   constructor() {
-    // The catalogue and the stored values arrive asynchronously and
-    // independently; rebuild the matrix whenever either of them changes.
     effect(() => {
       const categories = this.editableCategories();
       const prefs = this.preferences();

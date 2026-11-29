@@ -4,7 +4,6 @@ import {TranslationService} from '@core/services/i18n';
 import {IconRailComponent, RailItem} from '@shared/ui/icon-rail/icon-rail.component';
 import {SETTINGS_ITEMS} from './settings-items';
 
-
 const PIN_STORAGE_KEY = 'nexo.settings.railPinned';
 
 @Component({

@@ -1,4 +1,4 @@
-<app-page-header [title]="(favorites() ? 'nav.favorites' : 'nav.history') | t"/>
+<app-page-header [title]="'nav.history' | t"/>
 
 <div class="list-toolbar">
   <div class="search-box">
@@ -18,7 +18,7 @@
 @if (loading() && !items().length) {
   <div class="his__list">
     @for (i of [1, 2, 3]; track i) {
-      <app-skeleton height="166px" radius="var(--radius-lg)"/>
+      <app-skeleton height="340px" radius="var(--radius-lg)"/>
     }
   </div>
 } @else if (items().length) {
@@ -26,10 +26,7 @@
     @for (it of items(); track it.id) {
       <app-feed-item-card
         [item]="it"
-        [showDate]="true"
         (toggleRead)="actions.toggleRead(items, $event)"
-        (toggleFavorite)="actions.toggleFavorite(items, $event, favorites())"
-        (opened)="actions.markOpened(items, $event)"
       />
     }
   </div>
@@ -39,8 +36,6 @@
   <app-empty-state icon="search" [title]="'feed.history.noResults' | t">
     <app-button variant="secondary" icon="filter-x" (click)="clearAll()">{{ 'feed.explore.clearFilters' | t }}</app-button>
   </app-empty-state>
-} @else if (favorites()) {
-  <!-- Sin favoritos: la página queda vacía a propósito. -->
 } @else {
   <app-empty-state icon="history" [title]="'feed.history.emptyTitle' | t"
                    [description]="'feed.history.emptyDescription' | t"/>

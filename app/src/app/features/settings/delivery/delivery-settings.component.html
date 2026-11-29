@@ -2,6 +2,8 @@
 
 @if (loading()) {
   <div class="dls__loading"><app-spinner/></div>
+} @else if (failed()) {
+  <app-empty-state icon="alert-circle" [title]="'common.error' | t"/>
 } @else {
   <app-card>
     <form class="dls__form" [formGroup]="form" (ngSubmit)="save()">

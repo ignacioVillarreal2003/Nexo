@@ -2,11 +2,11 @@ name: nexo-delivery
 
 services:
   delivery-api:
-    build: ../delivery
+    build: ../delivery-api
     container_name: nexo-delivery-api
     restart: unless-stopped
     ports:
-      - "8095:8095"
+      - "${BIND_ADDRESS:-127.0.0.1}:8095:8095"
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       SERVER_PORT: "8095"

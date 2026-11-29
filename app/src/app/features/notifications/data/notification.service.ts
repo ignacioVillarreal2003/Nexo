@@ -14,21 +14,13 @@ import {
 import { PageResponse } from '@core/models/api.model';
 import { silentErrors } from '@core/services/http-context';
 
-/** Reconnection backs off exponentially, so a downed service is not hammered. */
 const STREAM_RECONNECT_MIN_DELAY_MS = 3000;
 const STREAM_RECONNECT_MAX_DELAY_MS = 60000;
 
-/** Name of the server-sent event carrying a notification; anything else is ignored. */
 const NOTIFICATION_EVENT = 'notification';
 
 export type StreamStatus = 'idle' | 'connecting' | 'live' | 'reconnecting';
 
-/**
- * Client for the notification microservice: inbox, preferences, and a
- * realtime stream. The stream is consumed with `fetch` instead of the native
- * `EventSource`, since `EventSource` cannot attach an `Authorization` header
- * and the backend does not accept the access token as a query parameter.
- */
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private readonly api = inject(NotificationApiService);
@@ -62,7 +54,6 @@ export class NotificationService {
   }
 
   refreshUnread(): Observable<number> {
-    // Background badge refresh: a failure must not surface as a toast.
     return this.api.get<{ unread: number }>('/api/v1/notifications/unread-count', undefined, silentErrors()).pipe(
       map((res) => res.unread),
       tap((count) => this._unread.set(count)),
@@ -82,7 +73,6 @@ export class NotificationService {
     );
   }
 
-  /** @param wasUnread keeps the badge in sync, since deleting an unread notification clears it too. */
   remove(id: string, wasUnread = false): Observable<void> {
     return this.api.delete<void>(`/api/v1/notifications/${id}`).pipe(
       tap(() => {
@@ -101,7 +91,6 @@ export class NotificationService {
     return this.api.put<NotificationPreferences>('/api/v1/notification-preferences', patch);
   }
 
-  /** Opens the realtime stream; a no-op if already connected. */
   connectStream(): void {
     if (this.streamController) {
       return;
@@ -140,12 +129,10 @@ export class NotificationService {
       try {
         await this.consumeStream(signal);
       } catch {
-        // Connection dropped or was rejected; fall through to reconnect.
       }
       if (signal.aborted) {
         return;
       }
-      // A stream that went live resets the backoff; repeated failures stretch it.
       delay = this._streamStatus() === 'live' ? STREAM_RECONNECT_MIN_DELAY_MS : Math.min(delay * 2, STREAM_RECONNECT_MAX_DELAY_MS);
       this._streamStatus.set('reconnecting');
       await new Promise((resolve) => setTimeout(resolve, delay));
@@ -165,7 +152,6 @@ export class NotificationService {
       return;
     }
     this._streamStatus.set('live');
-    // The inbox may have moved on while the stream was down.
     this.refreshUnread().subscribe({ error: () => undefined });
 
     const reader = response.body.getReader();
@@ -189,7 +175,6 @@ export class NotificationService {
     const lines = frame.split('\n');
     const event = lines.find((line) => line.startsWith('event:'))?.slice('event:'.length).trim();
     if (event !== NOTIFICATION_EVENT) {
-      // Heartbeat comments and any future event type stay out of the inbox.
       return;
     }
     const data = lines
@@ -204,7 +189,6 @@ export class NotificationService {
       this._unread.update((n) => n + 1);
       this._incoming.next(notification);
     } catch {
-      // Malformed frame; ignore and keep the connection open.
     }
   }
 }

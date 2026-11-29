@@ -11,7 +11,7 @@ export const ADMIN_ROUTES: Routes = [
     children: [
       {path: '', pathMatch: 'full', loadComponent: () => import('./admin-home.component').then((m) => m.AdminHomeComponent)},
       {
-        path: 'pipeline',
+        path: 'overview',
         canActivate: [permissionGuard('PIPELINE_READ', 'DELIVERY_MANAGE', 'STATISTICS_READ')],
         loadComponent: () =>
           import('./pipeline/pipeline-admin.component').then((m) => m.PipelineAdminComponent),
@@ -22,14 +22,49 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./catalog/catalog-admin.component').then((m) => m.CatalogAdminComponent),
       },
       {
+        path: 'catalog/topics/new',
+        canActivate: [permissionGuard('TOPIC_MANAGE')],
+        loadComponent: () => import('./catalog/topic-editor.component').then((m) => m.TopicEditorComponent),
+      },
+      {
+        path: 'catalog/topics/:id',
+        canActivate: [permissionGuard('TOPIC_MANAGE')],
+        loadComponent: () => import('./catalog/topic-editor.component').then((m) => m.TopicEditorComponent),
+      },
+      {
+        path: 'catalog/categories/new',
+        canActivate: [permissionGuard('TOPIC_MANAGE')],
+        loadComponent: () => import('./catalog/category-editor.component').then((m) => m.CategoryEditorComponent),
+      },
+      {
+        path: 'catalog/categories/:id',
+        canActivate: [permissionGuard('TOPIC_MANAGE')],
+        loadComponent: () => import('./catalog/category-editor.component').then((m) => m.CategoryEditorComponent),
+      },
+      {
         path: 'sources',
         canActivate: [permissionGuard('TOPIC_MANAGE')],
         loadComponent: () => import('./sources/sources-admin.component').then((m) => m.SourcesAdminComponent),
       },
       {
+        path: 'sources/new',
+        canActivate: [permissionGuard('TOPIC_MANAGE')],
+        loadComponent: () => import('./sources/source-editor.component').then((m) => m.SourceEditorComponent),
+      },
+      {
+        path: 'sources/:id',
+        canActivate: [permissionGuard('TOPIC_MANAGE')],
+        loadComponent: () => import('./sources/source-editor.component').then((m) => m.SourceEditorComponent),
+      },
+      {
         path: 'contents',
         canActivate: [permissionGuard('CONTENT_REVIEW')],
         loadComponent: () => import('./contents/contents-admin.component').then((m) => m.ContentsAdminComponent),
+      },
+      {
+        path: 'contents/:id',
+        canActivate: [permissionGuard('CONTENT_REVIEW')],
+        loadComponent: () => import('./contents/content-detail.component').then((m) => m.ContentDetailComponent),
       },
       {
         path: 'users',
@@ -50,79 +85,9 @@ export const ADMIN_ROUTES: Routes = [
           import('./users/user-detail.component').then((m) => m.UserDetailComponent),
       },
       {
-        path: 'roles',
-        canActivate: [permissionGuard('ROLE_READ')],
-        loadComponent: () =>
-          import('./roles/roles-list.component').then((m) => m.RolesListComponent),
-      },
-      {
-        path: 'roles/new',
-        canActivate: [permissionGuard('ROLE_MANAGE')],
-        loadComponent: () => import('./roles/role-form.component').then((m) => m.RoleFormComponent),
-      },
-      {
-        path: 'roles/:id',
-        canActivate: [permissionGuard('ROLE_MANAGE')],
-        loadComponent: () => import('./roles/role-form.component').then((m) => m.RoleFormComponent),
-      },
-      {
-        path: 'permissions',
-        canActivate: [permissionGuard('PERMISSION_READ')],
-        loadComponent: () =>
-          import('./permissions/permissions-list.component').then(
-            (m) => m.PermissionsListComponent,
-          ),
-      },
-      {
-        path: 'permissions/new',
-        canActivate: [permissionGuard('PERMISSION_MANAGE')],
-        loadComponent: () =>
-          import('./permissions/permission-form.component').then((m) => m.PermissionFormComponent),
-      },
-      {
-        path: 'permissions/:id',
-        canActivate: [permissionGuard('PERMISSION_MANAGE')],
-        loadComponent: () =>
-          import('./permissions/permission-form.component').then((m) => m.PermissionFormComponent),
-      },
-      {
-        path: 'notifications',
-        canActivate: [
-          permissionGuard('NOTIFICATION_CATEGORY_READ', 'NOTIFICATION_AUDIT_READ', 'NOTIFICATION_DEAD_LETTER_REPLAY'),
-        ],
-        loadComponent: () =>
-          import('./notifications/notifications-admin.component').then(
-            (m) => m.NotificationsAdminComponent,
-          ),
-      },
-      {
         path: 'audit',
         canActivate: [permissionGuard('AUDIT_READ')],
         loadComponent: () => import('./audit/audit.component').then((m) => m.AuditComponent),
-      },
-      {
-        path: 'service-clients',
-        canActivate: [permissionGuard('SERVICE_CLIENT_MANAGE')],
-        loadComponent: () =>
-          import('./service-clients/service-clients-list.component').then(
-            (m) => m.ServiceClientsListComponent,
-          ),
-      },
-      {
-        path: 'service-clients/new',
-        canActivate: [permissionGuard('SERVICE_CLIENT_MANAGE')],
-        loadComponent: () =>
-          import('./service-clients/service-client-form.component').then(
-            (m) => m.ServiceClientFormComponent,
-          ),
-      },
-      {
-        path: 'service-clients/:id',
-        canActivate: [permissionGuard('SERVICE_CLIENT_MANAGE')],
-        loadComponent: () =>
-          import('./service-clients/service-client-form.component').then(
-            (m) => m.ServiceClientFormComponent,
-          ),
       },
     ],
   },

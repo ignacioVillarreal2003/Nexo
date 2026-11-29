@@ -4,15 +4,12 @@ export type NotificationCategory =
   | 'AUTHENTICATION_SECURITY'
   | 'SYSTEM';
 
-/** Categorías que el lector puede apagar por canal. */
 export const CONFIGURABLE_NOTIFICATION_CATEGORIES: NotificationCategory[] = ['DELIVERY_DAILY_DIGEST', 'SYSTEM'];
 
-/** Siempre se envían: lo que pide el lector y la seguridad de su cuenta. */
 export const MANDATORY_NOTIFICATION_CATEGORIES: NotificationCategory[] = ['DELIVERY_ON_DEMAND', 'AUTHENTICATION_SECURITY'];
 
 export type NotificationChannel = 'IN_APP' | 'EMAIL';
 
-/** Channels a user can toggle globally or per category. Order drives display order. */
 export const NOTIFICATION_CHANNELS: NotificationChannel[] = ['EMAIL', 'IN_APP'];
 
 export type NotificationSeverity = 'INFO' | 'SUCCESS' | 'WARNING' | 'ERROR';
@@ -42,7 +39,6 @@ export interface AppNotification {
   readonly createdAt: string;
 }
 
-/** Filters accepted by the inbox search endpoint. Blank values are dropped by the API layer. */
 export interface NotificationQuery {
   unreadOnly?: boolean;
   category?: string;
@@ -54,7 +50,6 @@ export interface NotificationQuery {
   to?: string;
 }
 
-/** Notifications sharing a group key, collapsed into one row. */
 export interface NotificationGroup {
   readonly groupKey: string;
   readonly total: number;
@@ -65,7 +60,6 @@ export interface NotificationGroup {
 
 export type NotificationDispatchStatus = 'PENDING' | 'SENT' | 'FAILED';
 
-/** Per-channel delivery record for one notification. */
 export interface NotificationDispatch {
   readonly id: string;
   readonly channel: NotificationChannel;
@@ -75,32 +69,6 @@ export interface NotificationDispatch {
   readonly sentAt: string | null;
   readonly failedAt: string | null;
   readonly createdAt: string;
-}
-
-/** An entry of the notification category catalogue, as served by the admin endpoint. */
-export interface NotificationCategoryInfo {
-  readonly code: string;
-  readonly name: string;
-  readonly description: string | null;
-  /** Mandatory categories ignore user preferences and cannot be silenced. */
-  readonly mandatory: boolean;
-  /** System categories are seeded by the platform and cannot be deleted. */
-  readonly system: boolean;
-  readonly createdBy: string | null;
-  readonly updatedBy: string | null;
-}
-
-export interface NotificationCategoryCreate {
-  code: string;
-  name: string;
-  description?: string | null;
-  mandatory?: boolean;
-}
-
-export interface NotificationCategoryUpdate {
-  name?: string;
-  description?: string | null;
-  mandatory?: boolean;
 }
 
 export interface NotificationPreferences {
@@ -139,9 +107,4 @@ export interface NotificationAuditQuery {
   requestId?: string;
   from?: string;
   to?: string;
-}
-
-export interface DeadLetterReplayResult {
-  readonly topic: string;
-  readonly replayed: number;
 }

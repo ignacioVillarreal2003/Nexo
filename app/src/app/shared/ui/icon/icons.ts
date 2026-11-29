@@ -13,6 +13,8 @@ export type IconName =
   | 'settings'
   | 'home'
   | 'folder'
+  | 'folder-plus'
+  | 'tag-plus'
   | 'file-text'
   | 'database'
   | 'link'
@@ -40,14 +42,11 @@ export type IconName =
   | 'eye'
   | 'eye-off'
   | 'edit'
-  | 'copy'
   | 'download'
-  | 'share'
   | 'message-circle'
   | 'history'
   | 'grid'
   | 'menu'
-  | 'command'
   | 'alert-circle'
   | 'info'
   | 'check-circle'
@@ -89,6 +88,8 @@ export const ICONS: Record<IconName, string> = {
     '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   home: '<path d="M3 9.5 12 3l9 6.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  'folder-plus': '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/>',
+  'tag-plus': '<path d="M12.5 3H4a1 1 0 0 0-1 1v8.5l8.5 8.5 1.5-1.5"/><path d="m12.5 3 7 7-1.5 1.5"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/><path d="M18 14v7M14.5 17.5h7"/>',
   'file-text':
     '<path d="M14 3v5h5"/><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M8 13h8M8 17h8M8 9h2"/>',
   database:
@@ -122,14 +123,11 @@ export const ICONS: Record<IconName, string> = {
   'eye-off':
     '<path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M6.61 6.61A18.5 18.5 0 0 0 2 11s3.5 7 10 7a10.5 10.5 0 0 0 5.08-1.29"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M2 2l20 20"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
-  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   download: '<path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
-  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
   'message-circle': '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z"/>',
   history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-  command: '<path d="M15 6a3 3 0 1 1 3 3h-3zM9 6a3 3 0 1 0-3 3h3zM9 18a3 3 0 1 1-3-3h3zM15 18a3 3 0 1 0 3-3h-3z"/><rect x="9" y="9" width="6" height="6"/>',
   'alert-circle': '<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   'check-circle': '<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
@@ -154,16 +152,12 @@ export const ICONS: Record<IconName, string> = {
   filter: '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
   minus: '<path d="M5 12h14"/>',
   sparkles: '<path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z"/><path d="M19 3v3M19 17v3M4 17v3"/>',
-  // Seguir / dejar de seguir: el corazón de "Mis tópicos" con un + o un −.
   'heart-plus':
     '<path d="M13 19.6c-.4.3-.8.5-1 .6 0 0-7.5-4.3-10-8.8C.4 8.4 2 5 5.5 5 8 5 10 6.7 12 8.8 14 6.7 16 5 18.5 5c3 0 4.6 2.6 3.9 5.3"/><path d="M19 14v6M16 17h6"/>',
   'heart-minus':
     '<path d="M13 19.6c-.4.3-.8.5-1 .6 0 0-7.5-4.3-10-8.8C.4 8.4 2 5 5.5 5 8 5 10 6.7 12 8.8 14 6.7 16 5 18.5 5c3 0 4.6 2.6 3.9 5.3"/><path d="M16 17h6"/>',
-  // Limpiar filtros: el embudo con una X.
   'filter-x': '<path d="M13 3H2l8 9.46V19l4 2v-8.54L15.5 10.7"/><path d="m16 3 6 6M22 3l-6 6"/>',
-  // Enviar por mail: el sobre con una flecha que sale.
   'mail-send': '<path d="M21 11V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8"/><path d="m3 6 9 6 9-6"/><path d="M16 18h6M19 15l3 3-3 3"/>',
-  // Buscar noticias: un diario.
   newspaper:
     '<path d="M4 4h13v15a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v11a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h3"/>',
 };

@@ -15,16 +15,10 @@ export interface User {
   readonly lastLoginAt: string | null;
   readonly roles: string[];
   readonly permissions: string[];
-  readonly directPermissions: string[];
   readonly theme: string;
   readonly themeMode: string;
   readonly locale: string;
-  /** Color del avatar (clave de la paleta); null = el color por defecto. */
   readonly avatarColor: string | null;
-  readonly timezone: string;
-  /** Module slugs kept off the home screen. Everything not listed here shows. */
-  readonly hiddenModules: string[];
   readonly createdAt: string;
   readonly updatedAt: string;
 }
-

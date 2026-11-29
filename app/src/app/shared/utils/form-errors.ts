@@ -20,7 +20,7 @@ export function passwordStrengthValidator(control: AbstractControl) {
   if (!value) return null;
   const ok =
     value.length >= 8 &&
-    value.length <= 128 &&
+    new TextEncoder().encode(value).length <= 72 &&
     /[a-z]/.test(value) &&
     /[A-Z]/.test(value) &&
     /[0-9]/.test(value) &&

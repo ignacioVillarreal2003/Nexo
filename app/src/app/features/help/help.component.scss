@@ -1,7 +1,7 @@
 @use 'mixins' as *;
 
 .help {
-  padding-block: var(--space-xl) var(--space-section);
+  padding-block: var(--space-xl) 32px;
   max-width: 860px;
 }
 

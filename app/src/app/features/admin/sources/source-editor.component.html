@@ -1,0 +1,129 @@
+<app-page-header [title]="(id() ? 'admin.sources.edit' : 'admin.sources.new') | t"
+                 [subtitle]="'admin.sources.subtitle' | t" [backLink]="sourcesLink">
+  @if (!loading() && !notFound() && showForm()) {
+    <app-button variant="secondary" icon="check" [loading]="saving()" (click)="save()">{{ 'common.save' | t }}</app-button>
+  }
+</app-page-header>
+
+@if (loading()) {
+  <div class="afp__loading">
+    @for (h of ['260px', '180px']; track $index) {
+      <app-skeleton [height]="h" radius="var(--radius-lg)"/>
+    }
+  </div>
+} @else if (notFound()) {
+  <app-empty-state icon="search" [title]="'admin.sources.notFound' | t">
+    <app-button variant="secondary" icon="arrow-left" [routerLink]="sourcesLink">{{ 'common.back' | t }}</app-button>
+  </app-empty-state>
+} @else {
+  <div class="afp__main">
+    @if (!id()) {
+      <div class="afp__choices afp__choices--2" role="radiogroup">
+        @for (m of modes; track m.id) {
+          <button type="button" class="afp__choice" role="radio" [class.afp__choice--active]="mode() === m.id"
+                  [attr.aria-checked]="mode() === m.id" (click)="mode.set(m.id)">
+            <span class="afp__choice-icon"><app-icon [name]="m.icon" [size]="18"/></span>
+            <span class="afp__choice-text">
+              <span class="afp__choice-title">{{ m.title | t }}</span>
+              <span class="afp__choice-desc">{{ m.description | t }}</span>
+            </span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (mode() === 'ai' && !id()) {
+      <section class="afp-sec">
+        <header class="afp-sec__head">
+          <span class="afp-sec__icon"><app-icon name="sparkles" [size]="18"/></span>
+          <div class="afp-sec__text">
+            <h2 class="afp-sec__title">{{ 'admin.sources.ai.title' | t }}</h2>
+            <p class="afp-sec__hint">{{ 'admin.sources.ai.hint' | t }}</p>
+          </div>
+        </header>
+        <form class="afp-sec__body afp__inline" [formGroup]="aiForm" (ngSubmit)="detect()">
+          <app-text-field class="afp__grow" type="url" [formControl]="pageUrl" [label]="'admin.sources.ai.page' | t"
+                          [placeholder]="'admin.sources.ai.placeholder' | t"/>
+          <app-button type="submit" variant="secondary" icon="sparkles" [loading]="detecting()" [disabled]="!pageUrl.value.trim()">
+            {{ 'admin.sources.ai.detect' | t }}
+          </app-button>
+        </form>
+      </section>
+    }
+
+    @if (showForm()) {
+      <form class="afp__main" [formGroup]="form" (ngSubmit)="save()">
+        <section class="afp-sec">
+          <header class="afp-sec__head">
+            <span class="afp-sec__icon"><app-icon name="info" [size]="18"/></span>
+            <div class="afp-sec__text">
+              <h2 class="afp-sec__title">{{ 'admin.catalog.section.general' | t }}</h2>
+              <p class="afp-sec__hint">{{ 'admin.sources.section.generalHint' | t }}</p>
+            </div>
+          </header>
+          <div class="afp-sec__body">
+            <app-text-field formControlName="name" [label]="'admin.sources.col.name' | t" required
+                            [placeholder]="'admin.sources.placeholder.name' | t"
+                            [invalid]="form.controls.name.touched && form.controls.name.invalid"/>
+            <div class="afp__field">
+              <span class="afp__label">{{ 'admin.sources.col.type' | t }}</span>
+              <div class="afp__choices" role="radiogroup" [attr.aria-label]="'admin.sources.col.type' | t">
+                @for (t of types; track t) {
+                  <button type="button" class="afp__choice" role="radio"
+                          [class.afp__choice--active]="value().type === t" [attr.aria-checked]="value().type === t"
+                          (click)="form.controls.type.setValue(t)">
+                    <span class="afp__choice-text">
+                      <span class="afp__choice-title">{{ 'admin.sources.type.' + t + '.title' | t }}</span>
+                      <span class="afp__choice-desc">{{ 'admin.sources.type.' + t + '.description' | t }}</span>
+                    </span>
+                  </button>
+                }
+              </div>
+            </div>
+            <app-text-field formControlName="url" type="url" [label]="'admin.sources.col.url' | t" required
+                            [placeholder]="urlExample()"
+                            [invalid]="form.controls.url.touched && form.controls.url.invalid"/>
+          </div>
+        </section>
+
+        <section class="afp-sec">
+          <header class="afp-sec__head">
+            <span class="afp-sec__icon"><app-icon name="settings" [size]="18"/></span>
+            <div class="afp-sec__text">
+              <h2 class="afp-sec__title">{{ 'admin.sources.section.collection' | t }}</h2>
+              <p class="afp-sec__hint">{{ 'admin.sources.section.collectionHint' | t }}</p>
+            </div>
+          </header>
+          <div class="afp-sec__body">
+            <app-number-stepper formControlName="maxItems" [label]="'admin.sources.field.maxItems' | t" min="1"
+                                max="100"/>
+            <app-select-field formControlName="language" [label]="'admin.sources.field.language' | t"
+                              [options]="languageOptions()"/>
+            @if (isHackerNews()) {
+              <app-number-stepper formControlName="minPoints" [label]="'admin.sources.field.minPoints' | t"
+                                  min="0" max="1000"/>
+            }
+          </div>
+        </section>
+
+        @if (source(); as s) {
+          <section class="afp-sec">
+            <header class="afp-sec__head">
+              <span class="afp-sec__icon"><app-icon name="power" [size]="18"/></span>
+              <div class="afp-sec__text">
+                <h2 class="afp-sec__title">{{ 'admin.sources.col.status' | t }}</h2>
+                <p class="afp-sec__hint">{{ 'admin.catalog.statusHint' | t }}</p>
+              </div>
+              <app-badge [tone]="tone(s.status)">{{ 'admin.catalog.status.' + s.status | t }}</app-badge>
+            </header>
+            <div class="afp-sec__body afp-sec__body--inline">
+              <app-button variant="secondary" icon="power" [loading]="toggling()" (click)="toggleStatus()">
+                {{ (s.status === 'ACTIVE' ? 'admin.sources.deactivate' : 'admin.sources.activate') | t }}
+              </app-button>
+            </div>
+          </section>
+        }
+      </form>
+    }
+  </div>
+}

@@ -39,7 +39,6 @@ function matchPassword(group: AbstractControl) {
   styleUrl: './security.component.scss',
 })
 export class SecurityComponent implements OnInit {
-  /** El inicio de sesión con Google solo se ofrece si hay un Client ID configurado. */
   readonly googleEnabled = !!environment.googleClientId;
 
   private readonly fb = inject(FormBuilder);

@@ -148,8 +148,7 @@ export interface AuditFiltersDialogData {
     </div>
   `,
   styles: [
-    `
-      @use 'mixins' as *;
+    `      @use 'mixins' as *;
 
       .afd {
         width: min(92vw, 560px);

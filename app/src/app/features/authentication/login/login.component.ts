@@ -33,7 +33,6 @@ import {GoogleSigninButtonComponent} from '../google-signin-button.component';
   styleUrl: '../auth-form.scss',
 })
 export class LoginComponent {
-  /** El inicio de sesión con Google solo se ofrece si hay un Client ID configurado. */
   readonly googleEnabled = !!environment.googleClientId;
 
   private readonly fb = inject(FormBuilder);

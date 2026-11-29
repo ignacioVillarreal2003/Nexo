@@ -55,8 +55,7 @@ export interface ChipOption {
     }
   `,
   styles: [
-    `
-      @use 'mixins' as *;
+    `      @use 'mixins' as *;
 
       :host {
         display: block;

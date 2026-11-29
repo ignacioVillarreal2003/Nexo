@@ -17,8 +17,7 @@ import {GoogleButtonText, GoogleIdentityService} from '@core/services/authentica
   template: `
     <div #container class="gsb"></div>`,
   styles: [
-    `
-      :host {
+    `      :host {
         display: block;
         width: 100%;
       }

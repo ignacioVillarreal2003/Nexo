@@ -22,7 +22,7 @@ let uid = 0;
     }
     <textarea
       [id]="id"
-      [value]="value"
+      [value]="value()"
       [rows]="rows()"
       [placeholder]="placeholder()"
       [disabled]="disabledS()"
@@ -35,8 +35,7 @@ let uid = 0;
     }
   `,
   styles: [
-    `
-      :host { display: block; }
+    `      :host { display: block; }
       .ta__label {
         display: block;
         margin-bottom: 6px;
@@ -87,17 +86,17 @@ export class TextareaComponent implements ControlValueAccessor {
   readonly error = input<string>('');
   readonly invalid = input(false, { transform: booleanAttribute });
 
-  protected value = '';
+  protected readonly value = signal('');
   protected readonly disabledS = signal(false);
   private onChange: (v: string) => void = () => {};
   onTouched: () => void = () => {};
 
   onInput(event: Event): void {
-    this.value = (event.target as HTMLTextAreaElement).value;
-    this.onChange(this.value);
+    this.value.set((event.target as HTMLTextAreaElement).value);
+    this.onChange(this.value());
   }
   writeValue(value: string): void {
-    this.value = value ?? '';
+    this.value.set(value ?? '');
   }
   registerOnChange(fn: (v: string) => void): void {
     this.onChange = fn;

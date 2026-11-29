@@ -15,7 +15,7 @@ services:
       - ./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus-data:/prometheus
     ports:
-      - "9190:9090"
+      - "${BIND_ADDRESS:-127.0.0.1}:9190:9090"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/healthy"]
       interval: 15s
@@ -37,7 +37,7 @@ services:
       - ./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertmanager-data:/alertmanager
     ports:
-      - "9193:9093"
+      - "${BIND_ADDRESS:-127.0.0.1}:9193:9093"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:9093/-/healthy"]
       interval: 15s
@@ -61,9 +61,9 @@ services:
       - ./observability/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
       - tempo-data:/var/tempo
     ports:
-      - "3210:3200"
-      - "4327:4317"
-      - "4328:4318"
+      - "${BIND_ADDRESS:-127.0.0.1}:3210:3200"
+      - "${BIND_ADDRESS:-127.0.0.1}:4327:4317"
+      - "${BIND_ADDRESS:-127.0.0.1}:4328:4318"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3200/ready"]
       interval: 15s
@@ -93,7 +93,7 @@ services:
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
     ports:
-      - "3011:3000"
+      - "${BIND_ADDRESS:-127.0.0.1}:3011:3000"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
       interval: 15s

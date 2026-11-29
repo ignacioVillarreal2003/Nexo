@@ -37,6 +37,12 @@ export class TokenStorageService {
     }
   }
 
+  /** Reads what is stored now: another tab may have changed it and its storage event not arrived yet. */
+  reload(): AuthSession | null {
+    this.cache = null;
+    return this.get();
+  }
+
   set(session: AuthSession): void {
     this.cache = session;
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));

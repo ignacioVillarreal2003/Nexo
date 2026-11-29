@@ -15,7 +15,6 @@
   gap: var(--space-xs);
 }
 
-// ---- table: one row per notification, same look as the other lists -------------------------------------------
 .ntt {
   --cols: minmax(0, 2.6fr) 170px 120px 110px 90px;
   background: var(--surface);
@@ -91,7 +90,6 @@
   color: var(--text-subtle);
 }
 
-// Unread: the title stands out.
 .ntt__row--unread {
   .ntt__title {
     font-weight: 600;

@@ -29,7 +29,6 @@ export class DialogService {
     return (await firstValueFrom(ref.closed)) ?? false;
   }
 
-  /** A single-button informational modal — nothing to confirm, just to read. */
   async info(data: Omit<ConfirmDialogData, 'hideCancel' | 'danger'>): Promise<void> {
     const ref = this.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
       ConfirmDialogComponent,

@@ -2,11 +2,11 @@ name: nexo-topic
 
 services:
   topic-api:
-    build: ../topic
+    build: ../topic-api
     container_name: nexo-topic-api
     restart: unless-stopped
     ports:
-      - "8092:8092"
+      - "${BIND_ADDRESS:-127.0.0.1}:8092:8092"
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       SERVER_PORT: "8092"

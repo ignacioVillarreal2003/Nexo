@@ -9,8 +9,6 @@ export interface RailItem {
   icon: IconName;
   exact?: boolean;
   onClick?: () => void;
-  /** Optional section header; consecutive items sharing one are grouped under
-   *  it. Omit on every item to keep the flat list this component started with. */
   group?: string;
 }
 
@@ -94,18 +92,12 @@ export class IconRailComponent implements OnInit {
   readonly expandLabel = input<string>('Expand');
   readonly collapseLabel = input<string>('Collapse');
   readonly storageKey = input.required<string>();
-  /** When true, grouped sections become a strict accordion: at most one group
-   *  is open at a time, and clicking any link (grouped or not) closes every
-   *  group. Defaults to all collapsed until the user opens one. */
   readonly collapsibleGroups = input(false);
 
   readonly expanded = model<boolean>(false);
 
   private readonly collapsedOverrides = signal(new Map<string, boolean>());
 
-  /** Consecutive items sharing a `group` collapse into one section; items with
-   *  no `group` at all (the common case) come back as one unlabeled section,
-   *  identical to the old flat rendering. */
   readonly sections = computed<RailSection[]>(() => {
     const sections: RailSection[] = [];
     for (const item of this.items()) {
@@ -134,9 +126,6 @@ export class IconRailComponent implements OnInit {
 
   isCollapsed(section: RailSection): boolean {
     if (!this.collapsibleGroups() || !section.label || !this.expanded()) {
-      // Icon-only mode has no room for group headers, so every icon stays
-      // flat and visible there — collapsing only makes sense once labels
-      // (and therefore a clickable header) are actually shown.
       return false;
     }
     const overrides = this.collapsedOverrides();
@@ -147,9 +136,6 @@ export class IconRailComponent implements OnInit {
     return stored !== null ? stored === 'true' : true;
   }
 
-  /** Clicking a link closes every other group. A link with no group closes
-   *  all of them; a link inside a group keeps that one group open, since
-   *  it's now the active section, and closes the rest. */
   onLinkClick(item: RailItem, section: RailSection): void {
     item.onClick?.();
     this.collapseAllGroupsExcept(section.label);
@@ -195,8 +181,6 @@ export class IconRailComponent implements OnInit {
     try {
       localStorage.setItem(this.groupStorageKey(label), String(collapsed));
     } catch {
-      // Ignore storage failures (private browsing, quota, etc.) — state still
-      // lives in collapsedOverrides for the rest of this session.
     }
   }
 }

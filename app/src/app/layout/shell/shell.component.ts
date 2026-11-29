@@ -6,10 +6,6 @@ import {ToastService} from '@core/services/toast.service';
 import {NotificationService} from '@features/notifications/data/notification.service';
 import {AppHeaderComponent} from './header/app-header.component';
 
-/**
- * Marco de la app autenticada: cabecera y contenido. Cada sección (Mi día, ajustes, administración)
- * trae su propio riel lateral desde su layout.
- */
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,10 +15,6 @@ import {AppHeaderComponent} from './header/app-header.component';
       <app-header/>
 
       <div class="shell__body shell__body--no-sidebar">
-        <!--
-          cdkScrollable registra este contenedor en el ScrollDispatcher del CDK: la ventana nunca
-          hace scroll, así que sin él los overlays (menús, tooltips) no siguen a su disparador.
-        -->
         <main cdkScrollable class="shell__main">
           <router-outlet/>
         </main>

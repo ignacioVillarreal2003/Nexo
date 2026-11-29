@@ -59,10 +59,10 @@ export class UserCreateComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.api.listRoles({size: 200}).subscribe({
-      next: (page) => {
-        this.availableRoles.set(page.content);
-        this.roleChipOptions.set(page.content.map((r) => ({value: r.name, label: r.name})));
+    this.api.listRoles().subscribe({
+      next: (roles) => {
+        this.availableRoles.set(roles);
+        this.roleChipOptions.set(roles.map((r) => ({value: r.name, label: r.name})));
       },
       error: (err: AppError) => this.toast.error(err.message),
     });

@@ -1,0 +1,94 @@
+<div class="nwd__bar">
+  <button type="button" class="nwd__back" (click)="back()" [attr.aria-label]="'common.back' | t" [title]="'common.back' | t">
+    <app-icon name="arrow-left" [size]="18"/>
+  </button>
+  @if (item(); as it) {
+    <div class="nwd__bar-actions">
+      <app-button variant="secondary" size="sm" [icon]="it.readAt ? 'check-circle' : 'check'" [loading]="toggling()"
+                  (click)="toggleRead()">
+        {{ (it.readAt ? 'feed.item.markUnread' : 'feed.item.markRead') | t }}
+      </app-button>
+    </div>
+  }
+</div>
+
+@if (loading()) {
+  <div class="nwd__loading">
+    <app-skeleton height="40px" radius="var(--radius-md)"/>
+    <app-skeleton height="320px" radius="var(--radius-lg)"/>
+    <app-skeleton height="200px" radius="var(--radius-lg)"/>
+  </div>
+} @else if (notFound()) {
+  <app-empty-state icon="search" [title]="'feed.news.notFound' | t">
+    <app-button variant="secondary" icon="sun" routerLink="/my-day">{{ 'nav.myDay' | t }}</app-button>
+  </app-empty-state>
+} @else if (item(); as it) {
+  <article class="nwd">
+    <header class="nwd__head">
+      @if (it.topicName) {
+        <p class="nwd__eyebrow">{{ it.topicName }}</p>
+      }
+      <h1 class="nwd__title">{{ title() }}</h1>
+      <p class="nwd__meta">
+        @if (source()) {
+          <span class="nwd__source">{{ source() }}</span>
+        }
+        @if (it.publicationDate ?? it.collectedAt; as when) {
+          <span>{{ when | date: 'd MMM y, HH:mm' }}</span>
+        }
+        @if (it.readingMinutes) {
+          <span>{{ 'feed.item.readingTime' | t: {minutes: it.readingMinutes} }}</span>
+        }
+      </p>
+    </header>
+
+    @if (it.imageUrl && !imageFailed()) {
+      <figure class="nwd__media">
+        <img [src]="it.imageUrl" alt="" referrerpolicy="no-referrer" (error)="imageFailed.set(true)"
+             (load)="onImageLoad($event)"/>
+      </figure>
+    }
+
+    <p class="nwd__lead">{{ summary() }}</p>
+
+    @if (blocks().length) {
+      <div class="nwd__body">
+        @for (block of blocks(); track $index) {
+          @if (block.heading) {
+            <h2 class="nwd__section">{{ block.text }}</h2>
+          } @else {
+            <p>{{ block.text }}</p>
+          }
+        }
+      </div>
+    }
+
+    @if (keyPoints().length) {
+      <section class="nwd__box">
+        <h2 class="nwd__box-title">{{ 'feed.item.keyPoints' | t }}</h2>
+        <ul class="nwd__points">
+          @for (point of keyPoints(); track $index) {
+            <li>{{ point }}</li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (whyItMatters()) {
+      <section class="nwd__why">
+        <h2 class="nwd__box-title">{{ 'feed.item.whyItMatters' | t }}</h2>
+        <p>{{ whyItMatters() }}</p>
+      </section>
+    }
+
+    <footer class="nwd__foot">
+      <a class="nwd__original" [href]="it.originalUrl" target="_blank" rel="noopener">
+        <span>
+          <span class="nwd__original-label">{{ 'feed.news.original' | t }}</span>
+          <span class="nwd__original-source">{{ source() }}</span>
+        </span>
+        <app-icon name="arrow-right" [size]="18"/>
+      </a>
+    </footer>
+  </article>
+}

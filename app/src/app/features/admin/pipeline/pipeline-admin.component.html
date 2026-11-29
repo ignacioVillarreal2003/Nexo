@@ -1,185 +1,303 @@
 <app-page-header [title]="'admin.pipeline.title' | t" [subtitle]="'admin.pipeline.subtitle' | t">
   @if (canManagePipeline) {
-    <app-button icon="download" [loading]="collection()?.running ?? false" (click)="collect()">
+    <app-button variant="secondary" icon="download" [loading]="collection()?.running ?? false" (click)="collect()">
       {{ 'admin.pipeline.collectNow' | t }}
     </app-button>
   }
   @if (canDeliver) {
-    <app-button variant="secondary" icon="share" [loading]="delivering()" (click)="deliver()">
+    <app-button variant="secondary" icon="mail-send" [loading]="delivering()" (click)="deliver()">
       {{ 'admin.pipeline.deliverNow' | t }}
     </app-button>
   }
 </app-page-header>
 
 @if (collection()?.running) {
-  <div class="pip__running">
-    {{ 'admin.pipeline.running' | t: {
-      done: collection()!.topicsDone, planned: collection()!.topicsPlanned, published: collection()!.itemsPublished
-    } }}
+  <div class="pip__live" role="status">
+    <span class="pip__live-dot" aria-hidden="true"></span>
+    <div class="pip__live-text">
+      <strong>{{ 'admin.pipeline.live.collecting' | t }}</strong>
+      <span>{{ 'admin.pipeline.running' | t: {
+        done: collection()!.topicsDone, planned: collection()!.topicsPlanned, published: collection()!.itemsPublished
+      } }}</span>
+    </div>
+    <div class="pip__live-bar"><span [style.width.%]="collectionProgress()"></span></div>
+    <span class="pip__live-value">{{ collectionProgress() }}%</span>
   </div>
-}
-
-@if (!collection()?.running && processingRuns().length) {
-  <div class="pip__running">{{ 'admin.pipeline.aiWorking' | t: {count: processingRuns()[0].itemsCollected - processingRuns()[0].itemsProcessed} }}</div>
+} @else if (processingRuns().length) {
+  @let r = processingRuns()[0];
+  <div class="pip__live" role="status">
+    <span class="pip__live-dot" aria-hidden="true"></span>
+    <div class="pip__live-text">
+      <strong>{{ 'admin.pipeline.live.processing' | t }}</strong>
+      <span>{{ 'admin.pipeline.aiWorking' | t: {count: pending(r)} }}</span>
+    </div>
+    <div class="pip__live-bar"><span [style.width.%]="progress(r)"></span></div>
+    <span class="pip__live-value">{{ progress(r) }}%</span>
+  </div>
 }
 
 @if (canReadStatistics) {
-  <div class="pip__stats">
-    <app-card class="pip__stat">
-      <span class="pip__stat-value">{{ subscriptionStats()?.subscribedUsers ?? '–' }}</span>
-      <span class="pip__stat-label">{{ 'admin.pipeline.stats.users' | t: {count: subscriptionStats()?.activeSubscriptions ?? 0} }}</span>
-    </app-card>
-    <app-card class="pip__stat">
-      <span class="pip__stat-value">{{ contentStats()?.publishedLast24Hours ?? '–' }}</span>
-      <span class="pip__stat-label">{{ 'admin.pipeline.stats.published' | t: {week: contentStats()?.publishedLast7Days ?? 0} }}</span>
-    </app-card>
-    <app-card class="pip__stat">
-      <span class="pip__stat-value">{{ deliveryStats()?.deliveriesLast24Hours ?? '–' }}</span>
-      <span class="pip__stat-label">{{ 'admin.pipeline.stats.delivered' | t: {rate: readRate()} }}</span>
-    </app-card>
-    <app-card class="pip__stat">
-      <span class="pip__stat-value">{{ statusCount('DUPLICATE') }}</span>
-      <span class="pip__stat-label">{{ 'admin.pipeline.stats.duplicates' | t: {rejected: statusCount('REJECTED')} }}</span>
-    </app-card>
-  </div>
-
-  @if (subscriptionStats()?.topTopics?.length) {
-    <section class="pip__section">
-      <h2 class="pip__title">{{ 'admin.pipeline.topTopics' | t }}</h2>
-      <div class="pip__chips">
-        @for (t of subscriptionStats()!.topTopics; track t.topicId) {
-          <app-badge>{{ t.topicName }} · {{ t.subscribers }}</app-badge>
-        }
+  <div class="pip__kpis">
+    @for (k of kpis(); track k.label) {
+      <div class="pip__kpi">
+        <span class="pip__kpi-icon"><app-icon [name]="k.icon" [size]="18"/></span>
+        <span class="pip__kpi-value">{{ k.value }}</span>
+        <span class="pip__kpi-label">{{ k.label }}</span>
+        <span class="pip__kpi-detail">{{ k.detail }}</span>
       </div>
-    </section>
-  }
+    }
+  </div>
 }
 
-<section class="pip__section">
-  <h2 class="pip__title">{{ 'admin.pipeline.runs' | t }}</h2>
-  <p class="pip__hint">{{ 'admin.pipeline.runsHint' | t }}</p>
-  <app-card flush>
-    <div class="ntab-wrap">
-      <table class="ntab">
-        <thead>
-          <tr>
-            <th>{{ 'admin.pipeline.col.started' | t }}</th>
-            <th>{{ 'admin.pipeline.col.duration' | t }}</th>
-            <th>{{ 'admin.pipeline.col.trigger' | t }}</th>
-            <th>{{ 'admin.pipeline.col.status' | t }}</th>
-            <th class="ntab__num">{{ 'admin.pipeline.col.topics' | t }}</th>
-            <th class="ntab__num">{{ 'admin.pipeline.col.collected' | t }}</th>
-            <th class="ntab__num">{{ 'admin.pipeline.col.published' | t }}</th>
-            <th class="ntab__num">{{ 'admin.pipeline.col.duplicates' | t }}</th>
-            <th class="ntab__num">{{ 'admin.pipeline.col.rejected' | t }}</th>
-            <th class="ntab__num">{{ 'admin.pipeline.col.failed' | t }}</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of runs(); track r.id) {
-            <tr>
-              <td>{{ r.startedAt | date: 'd MMM, HH:mm' }}</td>
-              <td class="ntab__muted">{{ duration(r.startedAt, r.finishedAt) }}</td>
-              <td><app-badge [tone]="tone(r.trigger)">{{ 'admin.pipeline.trigger.' + r.trigger | t }}</app-badge></td>
-              <td>
-                <app-badge [tone]="tone(r.status)">{{ 'admin.pipeline.status.' + r.status | t }}</app-badge>
-                @if (pending(r) > 0) {
-                  <div class="pip__progress" [attr.title]="'admin.pipeline.aiProgress' | t: {done: r.itemsProcessed, total: r.itemsCollected}">
-                    <div class="pip__progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
-                         [attr.aria-valuenow]="progress(r)" [style.width.%]="progress(r)"></div>
-                  </div>
-                  <span class="pip__progress-label">{{ 'admin.pipeline.aiProgress' | t: {done: r.itemsProcessed, total: r.itemsCollected} }}</span>
-                }
-              </td>
-              <td class="ntab__num">{{ r.topicsPlanned }}</td>
-              <td class="ntab__num">{{ r.itemsCollected }}</td>
-              <td class="ntab__num">{{ r.itemsPublished }}</td>
-              <td class="ntab__num">{{ r.itemsDuplicate }}</td>
-              <td class="ntab__num">{{ r.itemsRejected }}</td>
-              <td class="ntab__num">{{ r.itemsFailed }}</td>
-              <td class="ntab__actions">
-                <app-button variant="text" size="sm" (click)="showErrors(r.id)">{{ 'admin.pipeline.errors' | t }}</app-button>
-              </td>
-            </tr>
-          } @empty {
-            <tr><td colspan="11" class="ntab__muted">{{ 'admin.pipeline.noRuns' | t }}</td></tr>
+<div class="pip__grid">
+  <section class="pip__card pip__card--wide">
+    <header class="pip__card-head">
+      <div>
+        <h2 class="pip__card-title">{{ 'admin.pipeline.chart.title' | t }}</h2>
+        <p class="pip__card-hint">{{ 'admin.pipeline.chart.hint' | t }}</p>
+      </div>
+      <ul class="pip__legend">
+        @for (o of outcomes; track o) {
+          @if (chartTotals()[o] > 0 || o !== 'pending') {
+            <li><span class="pip__swatch pip__swatch--{{ o }}"></span>{{ 'admin.pipeline.outcome.' + o | t }}
+              <strong>{{ chartTotals()[o] }}</strong></li>
           }
-        </tbody>
-      </table>
+        }
+      </ul>
+    </header>
+    @if (runBars().length) {
+      <div class="pip__chart" (mouseleave)="hovered.set(null)">
+        <div class="pip__chart-grid" aria-hidden="true">
+          <span>{{ chartMax() }}</span><span>{{ chartMax() / 2 | number: '1.0-0' }}</span><span>0</span>
+        </div>
+        <div class="pip__bars">
+          @for (b of runBars(); track b.run.id; let i = $index) {
+            <button type="button" class="pip__bar-col" [class.pip__bar-col--active]="selectedRun() === b.run.id"
+                    (mouseenter)="hover(b, i)" (focus)="hover(b, i)" (click)="showErrors(b.run.id)"
+                    [attr.aria-label]="(b.run.startedAt | date: 'd MMM, HH:mm') + ': ' + b.run.itemsPublished + ' / ' + b.total">
+              <span class="pip__bar" [style.height.%]="barHeight(b)">
+                @for (s of b.segments; track s.outcome) {
+                  <span class="pip__seg pip__seg--{{ s.outcome }}" [style.flex-grow]="s.value"></span>
+                }
+              </span>
+              <span class="pip__bar-label">{{ b.run.startedAt | date: 'd/M' }}</span>
+            </button>
+          }
+        </div>
+        @if (hovered(); as h) {
+          <div class="pip__tooltip" [class.pip__tooltip--flip]="tipLeft() > 55" [style.left.%]="tipLeft()">
+            <strong>{{ h.run.startedAt | date: 'd MMM, HH:mm' }}</strong>
+            <span class="pip__tooltip-sub">{{ 'admin.pipeline.trigger.' + h.run.trigger | t }} · {{ duration(h.run.startedAt, h.run.finishedAt) }}</span>
+            @for (s of h.segments; track s.outcome) {
+              <span class="pip__tooltip-row">
+                <span class="pip__swatch pip__swatch--{{ s.outcome }}"></span>{{ 'admin.pipeline.outcome.' + s.outcome | t }}
+                <strong>{{ s.value }}</strong>
+              </span>
+            }
+            <span class="pip__tooltip-row pip__tooltip-total">{{ 'admin.pipeline.col.collected' | t }}<strong>{{ h.total }}</strong></span>
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="pip__empty">{{ 'admin.pipeline.noRuns' | t }}</p>
+    }
+  </section>
+
+  @if (canReadStatistics) {
+    <section class="pip__card">
+      <header class="pip__card-head">
+        <div>
+          <h2 class="pip__card-title">{{ 'admin.pipeline.donut.title' | t }}</h2>
+          <p class="pip__card-hint">{{ 'admin.pipeline.donut.hint' | t }}</p>
+        </div>
+      </header>
+      @if (donutTotal() === 0) {
+        <p class="pip__empty">{{ 'admin.pipeline.donut.empty' | t }}</p>
+      } @else {
+      <div class="pip__donut-wrap">
+        <svg class="pip__donut" viewBox="0 0 140 140" role="img" [attr.aria-label]="'admin.pipeline.donut.title' | t">
+          <circle class="pip__donut-track" cx="70" cy="70" [attr.r]="donutRadius"/>
+          @for (a of donutArcs(); track a.status) {
+            <circle class="pip__donut-arc pip__stroke--{{ a.slot }}" cx="70" cy="70" [attr.r]="donutRadius"
+                    [attr.stroke-dasharray]="a.dash" [attr.stroke-dashoffset]="a.offset">
+              <title>{{ 'admin.contents.statusValue.' + a.status | t }}: {{ a.value }} ({{ a.percent }}%)</title>
+            </circle>
+          }
+          <text x="70" y="68" class="pip__donut-value">{{ donutTotal() }}</text>
+          <text x="70" y="86" class="pip__donut-caption">{{ 'admin.pipeline.donut.caption' | t }}</text>
+        </svg>
+        <ul class="pip__donut-legend">
+          @for (a of donutArcs(); track a.status) {
+            <li>
+              <span class="pip__swatch pip__swatch--{{ a.slot }}"></span>
+              <span class="pip__donut-name">{{ 'admin.contents.statusValue.' + a.status | t }}</span>
+              <strong>{{ a.value }}</strong>
+              <span class="pip__donut-pct">{{ a.percent }}%</span>
+            </li>
+          }
+        </ul>
+      </div>
+      }
+    </section>
+
+    <section class="pip__card">
+      <header class="pip__card-head">
+        <div>
+          <h2 class="pip__card-title">{{ 'admin.pipeline.topTopics' | t }}</h2>
+          <p class="pip__card-hint">{{ 'admin.pipeline.topTopicsHint' | t }}</p>
+        </div>
+      </header>
+      @if (topTopics().length) {
+        <ul class="pip__ranking">
+          @for (t of topTopics(); track t.topicId; let i = $index) {
+            <li class="pip__rank">
+              <span class="pip__rank-pos">{{ i + 1 }}</span>
+              <span class="pip__rank-body">
+                <span class="pip__rank-name">{{ t.topicName ?? '—' }}</span>
+                <span class="pip__rank-track"><span [style.width.%]="t.width"></span></span>
+              </span>
+              <strong class="pip__rank-value">{{ t.subscribers }}</strong>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="pip__empty">{{ 'admin.pipeline.noTopics' | t }}</p>
+      }
+    </section>
+
+    <section class="pip__card">
+      <header class="pip__card-head">
+        <div>
+          <h2 class="pip__card-title">{{ 'admin.pipeline.reading.title' | t }}</h2>
+          <p class="pip__card-hint">{{ 'admin.pipeline.reading.hint' | t }}</p>
+        </div>
+      </header>
+      <div class="pip__reading">
+        <span class="pip__reading-value">{{ readRate() }}%</span>
+        <span class="pip__reading-caption">{{ 'admin.pipeline.reading.rate' | t }}</span>
+        <span class="pip__reading-track"><span [style.width.%]="readRate()"></span></span>
+      </div>
+      <dl class="pip__facts">
+        <div><dt>{{ 'admin.pipeline.reading.sent' | t }}</dt><dd>{{ deliveryStats()?.deliveriesLast7Days ?? '–' }}</dd></div>
+        <div><dt>{{ 'admin.pipeline.reading.read' | t }}</dt><dd>{{ deliveryStats()?.readLast7Days ?? '–' }}</dd></div>
+        <div><dt>{{ 'admin.pipeline.reading.readers' | t }}</dt><dd>{{ deliveryStats()?.usersServedLast7Days ?? '–' }}</dd></div>
+      </dl>
+    </section>
+  }
+</div>
+
+<section class="pip__section">
+  <div class="pip__section-head">
+    <div>
+      <h2 class="pip__card-title">{{ 'admin.pipeline.runs' | t }}</h2>
+      <p class="pip__card-hint">{{ 'admin.pipeline.runsHint' | t }}</p>
     </div>
-  </app-card>
+  </div>
+  <div class="ctab ctab--card pip__runs">
+    <div class="ctab__head" aria-hidden="true">
+      <span>{{ 'admin.pipeline.col.started' | t }}</span>
+      <span class="ctab__center pip__c-trigger">{{ 'admin.pipeline.col.trigger' | t }}</span>
+      <span class="ctab__center">{{ 'admin.pipeline.col.status' | t }}</span>
+      <span>{{ 'admin.pipeline.col.result' | t }}</span>
+      <span></span>
+    </div>
+    @for (r of runs(); track r.id) {
+      <div class="ctab__row pip__run" [class.pip__run--active]="selectedRun() === r.id" tabindex="0" role="button"
+           (click)="showErrors(r.id)" (keydown.enter)="showErrors(r.id)">
+        <span class="ctab__text">
+          <span class="ctab__name">{{ r.startedAt | date: 'd MMM, HH:mm' }}</span>
+          <span class="ctab__desc">{{ duration(r.startedAt, r.finishedAt) }} · {{ 'admin.pipeline.topicsCount' | t: {count: r.topicsPlanned} }}</span>
+        </span>
+        <span class="ctab__center pip__c-trigger"><app-badge [tone]="tone(r.trigger)">{{ 'admin.pipeline.trigger.' + r.trigger | t }}</app-badge></span>
+        <span class="ctab__center"><app-badge [tone]="tone(r.status)">{{ 'admin.pipeline.status.' + r.status | t }}</app-badge></span>
+        <span class="pip__result">
+          <span class="pip__stack" aria-hidden="true">
+            @for (o of outcomes; track o) {
+              @if (outcomeShare(r, o) > 0) {
+                <span class="pip__seg pip__seg--{{ o }}" [style.width.%]="outcomeShare(r, o)"></span>
+              }
+            }
+          </span>
+          <span class="pip__result-text">{{ 'admin.pipeline.resultText' | t: {published: r.itemsPublished, collected: r.itemsCollected} }}</span>
+        </span>
+        <span class="pip__run-errors">
+          <app-icon name="alert-circle" [size]="16"/>
+        </span>
+      </div>
+    } @empty {
+      <div class="ctab__empty">{{ 'admin.pipeline.noRuns' | t }}</div>
+    }
+  </div>
 </section>
 
 <section class="pip__section">
-  <div class="pip__title-row">
-    <h2 class="pip__title">{{ (selectedRun() ? 'admin.pipeline.runErrors' : 'admin.pipeline.recentErrors') | t }}</h2>
+  <div class="pip__section-head">
+    <div>
+      <h2 class="pip__card-title">{{ (selectedRun() ? 'admin.pipeline.runErrors' : 'admin.pipeline.recentErrors') | t }}</h2>
+      <p class="pip__card-hint">{{ 'admin.pipeline.errorsHint' | t }}</p>
+    </div>
     @if (selectedRun()) {
-      <app-button variant="text" size="sm" (click)="showErrors(null)">{{ 'admin.pipeline.allErrors' | t }}</app-button>
+      <app-button variant="secondary" size="sm" icon="x" (click)="showErrors(null)">{{ 'admin.pipeline.allErrors' | t }}</app-button>
     }
   </div>
-  <app-card flush>
-    <div class="ntab-wrap">
-      <table class="ntab">
-        <thead>
-          <tr>
-            <th>{{ 'admin.pipeline.col.when' | t }}</th>
-            <th>{{ 'admin.pipeline.col.stage' | t }}</th>
-            <th>{{ 'admin.pipeline.col.source' | t }}</th>
-            <th>{{ 'admin.pipeline.col.message' | t }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (e of errors(); track e.id) {
-            <tr>
-              <td class="ntab__muted">{{ e.createdAt | relativeTime }}</td>
-              <td><app-badge tone="danger">{{ e.stage }}</app-badge></td>
-              <td>{{ e.source }}</td>
-              <td class="pip__message">{{ e.message }}</td>
-            </tr>
-          } @empty {
-            <tr><td colspan="4" class="ntab__muted">{{ 'admin.pipeline.noErrors' | t }}</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </app-card>
+  <div class="ctab ctab--card pip__errors">
+    @for (e of errors(); track e.id) {
+      <div class="pip__error">
+        <span class="pip__error-icon"><app-icon name="alert-circle" [size]="16"/></span>
+        <span class="pip__error-body">
+          <span class="pip__error-meta">
+            <app-badge tone="danger">{{ e.stage }}</app-badge>
+            @if (e.source) {
+              <span class="pip__error-source">{{ e.source }}</span>
+            }
+            <span class="pip__error-when">{{ e.createdAt | relativeTime }}</span>
+          </span>
+          <span class="pip__error-message">{{ e.message }}</span>
+        </span>
+      </div>
+    } @empty {
+      <div class="pip__ok">
+        <app-icon name="check-circle" [size]="18"/>
+        {{ 'admin.pipeline.noErrors' | t }}
+      </div>
+    }
+  </div>
 </section>
 
 @if (canDeliver) {
   <section class="pip__section">
-    <h2 class="pip__title">{{ 'admin.pipeline.deliveries' | t }}</h2>
-    <app-card flush>
-      <div class="ntab-wrap">
-        <table class="ntab">
-          <thead>
-            <tr>
-              <th>{{ 'admin.pipeline.col.started' | t }}</th>
-              <th>{{ 'admin.pipeline.col.trigger' | t }}</th>
-              <th>{{ 'admin.pipeline.col.status' | t }}</th>
-              <th class="ntab__num">{{ 'admin.pipeline.col.users' | t }}</th>
-              <th class="ntab__num">{{ 'admin.pipeline.col.deliveries' | t }}</th>
-              <th class="ntab__num">{{ 'admin.pipeline.col.failed' | t }}</th>
-              <th>{{ 'admin.pipeline.col.notes' | t }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (d of deliveryRuns(); track d.id) {
-              <tr>
-                <td>{{ d.startedAt | date: 'd MMM, HH:mm' }}</td>
-                <td><app-badge [tone]="tone(d.trigger)">{{ 'admin.pipeline.trigger.' + d.trigger | t }}</app-badge></td>
-                <td><app-badge [tone]="tone(d.status)">{{ 'admin.pipeline.status.' + d.status | t }}</app-badge></td>
-                <td class="ntab__num">{{ d.usersProcessed }}</td>
-                <td class="ntab__num">{{ d.deliveriesCreated }}</td>
-                <td class="ntab__num">{{ d.errors }}</td>
-                <td class="pip__message ntab__muted">{{ d.notes }}</td>
-              </tr>
-            } @empty {
-              <tr><td colspan="7" class="ntab__muted">{{ 'admin.pipeline.noDeliveries' | t }}</td></tr>
-            }
-          </tbody>
-        </table>
+    <div class="pip__section-head">
+      <div>
+        <h2 class="pip__card-title">{{ 'admin.pipeline.deliveries' | t }}</h2>
+        <p class="pip__card-hint">{{ 'admin.pipeline.deliveriesHint' | t }}</p>
       </div>
-    </app-card>
+    </div>
+    <div class="ctab ctab--card pip__deliveries">
+      <div class="ctab__head" aria-hidden="true">
+        <span>{{ 'admin.pipeline.col.started' | t }}</span>
+        <span class="ctab__center pip__c-trigger">{{ 'admin.pipeline.col.trigger' | t }}</span>
+        <span class="ctab__center">{{ 'admin.pipeline.col.status' | t }}</span>
+        <span class="ctab__center">{{ 'admin.pipeline.col.users' | t }}</span>
+        <span class="ctab__center">{{ 'admin.pipeline.col.deliveries' | t }}</span>
+        <span class="ctab__center">{{ 'admin.pipeline.col.failed' | t }}</span>
+      </div>
+      @for (d of deliveryRuns(); track d.id) {
+        <div class="ctab__row pip__delivery">
+          <span class="ctab__text">
+            <span class="ctab__name">{{ d.startedAt | date: 'd MMM, HH:mm' }}</span>
+            @if (d.notes) {
+              <span class="ctab__desc">{{ d.notes }}</span>
+            }
+          </span>
+          <span class="ctab__center pip__c-trigger"><app-badge [tone]="tone(d.trigger)">{{ 'admin.pipeline.trigger.' + d.trigger | t }}</app-badge></span>
+          <span class="ctab__center"><app-badge [tone]="tone(d.status)">{{ 'admin.pipeline.status.' + d.status | t }}</app-badge></span>
+          <span class="pip__num">{{ d.usersProcessed }}</span>
+          <span class="pip__num">{{ d.deliveriesCreated }}</span>
+          <span class="pip__num" [class.pip__num--bad]="d.errors > 0">{{ d.errors }}</span>
+        </div>
+      } @empty {
+        <div class="ctab__empty">{{ 'admin.pipeline.noDeliveries' | t }}</div>
+      }
+    </div>
   </section>
 }

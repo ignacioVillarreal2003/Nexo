@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { environment } from '@env/environment';
 import { AuthResponse, AuthSession, AuditLogEntry, ChangePasswordRequest, DeleteAccountRequest, ForgotPasswordRequest, GoogleLinkRequest, GoogleLoginRequest, LoginRequest, RegisterRequest, ResendVerificationRequest, ResetPasswordRequest, Session, User } from '@core/models/authentication';
 import { ApiResponse, AppError, PageQuery, PageResponse } from '@core/models/api.model';
@@ -8,6 +9,9 @@ import {
   ReplaySubject,
   TimeoutError,
   catchError,
+  defer,
+  firstValueFrom,
+  from,
   map,
   of,
   switchMap,
@@ -22,6 +26,14 @@ import { ThemeService } from '@core/services/theme.service';
 import {AuthenticationApiService} from './authentication-api.service';
 
 const GOOGLE_LOGIN_TIMEOUT_MS = 20000;
+const REFRESH_TIMEOUT_MS = 30000;
+const REFRESH_LOCK = 'nexo.session.refresh';
+
+/** Only an answer that rejects the credentials ends a session; being offline or a server error does not. */
+function isSessionRejected(error: unknown): boolean {
+  const status = (error as Partial<AppError> | null)?.status;
+  return status === 400 || status === 401 || status === 403;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthenticationService {
@@ -30,6 +42,7 @@ export class AuthenticationService {
   private readonly storage = inject(TokenStorageService);
   private readonly i18n = inject(TranslationService);
   private readonly themeService = inject(ThemeService);
+  private readonly router = inject(Router);
   private readonly base = `${environment.authenticationApiUrl}/api/v1/authentication`;
 
   private readonly _user = signal<User | null>(null);
@@ -64,8 +77,10 @@ export class AuthenticationService {
     }
     return this.refreshUser().pipe(
       tap(() => this.scheduleProactiveRefresh(session.expiresAt)),
-      catchError(() => {
-        this.storage.clear();
+      catchError((error: unknown) => {
+        if (isSessionRejected(error)) {
+          this.storage.clear();
+        }
         this._user.set(null);
         return of(null);
       }),
@@ -79,12 +94,12 @@ export class AuthenticationService {
       .pipe(map((res) => this.applyAuth(res.data)));
   }
 
-  register(request: RegisterRequest): Observable<User> {
+  register(request: RegisterRequest): Observable<void> {
     return this.http
-      .post<ApiResponse<User>>(`${this.base}/register`, { locale: this.i18n.locale(), ...request }, {
+      .post<ApiResponse<void>>(`${this.base}/register`, { locale: this.i18n.locale(), ...request }, {
         context: skipAuth(),
       })
-      .pipe(map((res) => res.data));
+      .pipe(map(() => undefined));
   }
 
   loginWithGoogle(request: GoogleLoginRequest): Observable<User> {
@@ -221,10 +236,7 @@ export class AuthenticationService {
     theme?: string;
     themeMode?: string;
     locale?: string;
-    timezone?: string;
     avatarColor?: string;
-    /** Omit to leave the selection alone; send `[]` to clear it. */
-    hiddenModules?: string[];
   }): Observable<User> {
     const id = this._user()?.id;
     if (!id) {
@@ -254,29 +266,67 @@ export class AuthenticationService {
     this.refresh$ = new ReplaySubject<string>(1);
     const subject = this.refresh$;
 
-    this.http
-      .post<ApiResponse<AuthResponse>>(
-        `${this.base}/refresh`,
-        { refreshToken },
-        { context: skipAuth() },
-      )
-      .pipe(map((res) => this.applyAuth(res.data)))
-      .subscribe({
-        next: () => {
-          subject.next(this.storage.accessToken as string);
-          subject.complete();
-          this.refresh$ = null;
-        },
-        error: (err) => {
-          subject.error(err);
-          this.refresh$ = null;
-          this.clearProactiveRefresh();
-          this.storage.clear();
-          this._user.set(null);
-        },
-      });
+    this.renewAcrossTabs(refreshToken).subscribe({
+      next: (accessToken) => {
+        subject.next(accessToken);
+        subject.complete();
+        this.refresh$ = null;
+      },
+      error: (err: unknown) => {
+        this.refresh$ = null;
+        if (isSessionRejected(err) && this.storage.reload()?.refreshToken === refreshToken) {
+          this.endSession();
+        }
+        subject.error(err);
+      },
+    });
 
     return subject.asObservable();
+  }
+
+  /**
+   * Refresh tokens work once, and every tab shares the same one: tabs take turns, and a tab that finds the token
+   * already renewed uses the result instead of spending the old one again (which would revoke the session).
+   */
+  private renewAcrossTabs(refreshToken: string): Observable<string> {
+    const renew = (): Observable<string> => {
+      const stored = this.storage.reload();
+      if (!stored) {
+        return throwError(() => new Error('Signed out'));
+      }
+      if (stored.refreshToken !== refreshToken) {
+        this.scheduleProactiveRefresh(stored.expiresAt);
+        return of(stored.accessToken);
+      }
+      return this.http
+        .post<ApiResponse<AuthResponse>>(`${this.base}/refresh`, { refreshToken }, { context: skipAuth() })
+        .pipe(
+          timeout(REFRESH_TIMEOUT_MS),
+          map((res) => {
+            // Signing out (here or in another tab) while this was in flight wins over the renewed tokens.
+            if (this.storage.reload()?.refreshToken !== refreshToken) {
+              throw new Error('Signed out');
+            }
+            this.applyAuth(res.data);
+            return res.data.accessToken;
+          }),
+        );
+    };
+    const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+    if (!locks) {
+      return renew();
+    }
+    return defer(() => from(locks.request(REFRESH_LOCK, () => firstValueFrom(renew()))));
+  }
+
+  private endSession(): void {
+    const wasSignedIn = this._user() !== null;
+    this.clearProactiveRefresh();
+    this.storage.clear();
+    this._user.set(null);
+    if (wasSignedIn) {
+      void this.router.navigate(['/authentication/login'], { queryParams: { returnUrl: this.router.url } });
+    }
   }
 
   updateProfile(patch: { firstName?: string; lastName?: string }): Observable<User> {

@@ -21,8 +21,7 @@ import { IconName } from '../icon/icons';
     </div>
   `,
   styles: [
-    `
-      .empty {
+    `      .empty {
         display: flex;
         flex-direction: column;
         align-items: center;

@@ -19,7 +19,6 @@ interface Command {
   run: () => void;
 }
 
-/** Atajos de navegación y búsqueda en todo lo que el usuario recibió. */
 @Component({
   selector: 'app-command-palette',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,7 +45,6 @@ export class CommandPaletteComponent {
       {id: 'my-day', label: this.i18n.translate('nav.myDay'), icon: 'sun', run: () => this.go('/')},
       {id: 'explore', label: this.i18n.translate('nav.explore'), icon: 'globe', run: () => this.go('/explore')},
       {id: 'topics', label: this.i18n.translate('nav.myTopics'), icon: 'star', run: () => this.go('/topics')},
-      {id: 'favorites', label: this.i18n.translate('nav.favorites'), icon: 'heart', run: () => this.go('/favorites')},
       {id: 'history', label: this.i18n.translate('nav.history'), icon: 'history', run: () => this.go('/history')},
       {
         id: 'notifications',

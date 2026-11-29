@@ -1,7 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
-import {ActivatedRoute} from '@angular/router';
-import {Subject, debounceTime, map} from 'rxjs';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {EMPTY, Subject, catchError, debounceTime, switchMap} from 'rxjs';
 import {AppError} from '@core/models/api.model';
 import {FeedItem} from '@core/models/feed';
 import {TranslationService} from '@core/services/i18n';
@@ -28,7 +27,6 @@ import {FeedItemCardComponent} from '../ui/feed-item-card.component';
 
 const PAGE_SIZE = 10;
 
-/** Todo lo recibido, se haya leído o no. En /favorites muestra solo lo guardado. */
 @Component({
   selector: 'app-history',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,17 +48,14 @@ export class HistoryComponent {
   private readonly feed = inject(FeedService);
   private readonly subscriptions = inject(SubscriptionService);
   private readonly toast = inject(ToastService);
-  private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(DialogService);
   private readonly i18n = inject(TranslationService);
   readonly actions = inject(FeedActions);
 
-  readonly favorites = toSignal(this.route.data.pipe(map((d) => !!d['favorites'])), {initialValue: false});
   readonly topics = this.subscriptions.subscriptions;
   readonly items = signal<FeedItem[]>([]);
   readonly search = signal('');
   readonly topicId = signal('');
-  /** Rango de días de entrega (YYYY-MM-DD), ambos incluidos. */
   readonly from = signal('');
   readonly to = signal('');
   readonly readState = signal<'' | 'unread' | 'read'>('');
@@ -73,8 +68,8 @@ export class HistoryComponent {
 
   readonly filtered = computed(() => !!this.search() || this.filterCount() > 0);
   private readonly search$ = new Subject<string>();
+  private readonly fetch$ = new Subject<void>();
 
-  /** Búsqueda, filtros y página en la URL; se leen antes de la primera carga. */
   private readonly urlState = (() => {
     const params = syncUrlState(() => ({
       q: this.search().trim(), topic: this.topicId(), from: this.from(), to: this.to(), state: this.readState(),
@@ -94,7 +89,37 @@ export class HistoryComponent {
       this.search.set(value);
       this.reload();
     });
-    this.route.data.pipe(takeUntilDestroyed()).subscribe(() => this.fetch());
+    // switchMap drops the answer of an earlier filter that arrives after a newer one.
+    this.fetch$
+      .pipe(
+        switchMap(() =>
+          this.feed
+            .history({
+              search: this.search() || undefined,
+              topicId: this.topicId() || undefined,
+              from: this.from() || undefined,
+              to: this.to() || undefined,
+              read: this.readState() ? this.readState() === 'read' : undefined,
+              page: this.page(),
+              size: PAGE_SIZE,
+            })
+            .pipe(
+              catchError((e: AppError) => {
+                this.loading.set(false);
+                this.toast.error(e.message);
+                return EMPTY;
+              }),
+            ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((page) => {
+        this.items.set(page.content);
+        this.totalPages.set(page.totalPages);
+        this.last.set(page.last);
+        this.loading.set(false);
+      });
+    this.fetch();
     if (!this.subscriptions.loaded()) {
       this.subscriptions.load().subscribe({error: () => undefined});
     }
@@ -153,7 +178,7 @@ export class HistoryComponent {
       let from = result['from'] ?? '';
       let to = result['to'] ?? '';
       if (from && to && from > to) {
-        [from, to] = [to, from]; // un rango al revés se entiende igual
+        [from, to] = [to, from];
       }
       this.topicId.set(result['topic'] ?? '');
       this.readState.set((result['state'] ?? '') as '' | 'unread' | 'read');
@@ -185,28 +210,6 @@ export class HistoryComponent {
 
   private fetch(): void {
     this.loading.set(true);
-    this.feed
-      .history({
-        favorites: this.favorites(),
-        search: this.search() || undefined,
-        topicId: this.topicId() || undefined,
-        from: this.from() || undefined,
-        to: this.to() || undefined,
-        read: this.readState() ? this.readState() === 'read' : undefined,
-        page: this.page(),
-        size: PAGE_SIZE,
-      })
-      .subscribe({
-        next: (page) => {
-          this.items.set(page.content);
-          this.totalPages.set(page.totalPages);
-          this.last.set(page.last);
-          this.loading.set(false);
-        },
-        error: (e: AppError) => {
-          this.loading.set(false);
-          this.toast.error(e.message);
-        },
-      });
+    this.fetch$.next();
   }
 }

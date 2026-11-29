@@ -5,13 +5,8 @@ export const ADMIN_PERMISSIONS = [
   'DELIVERY_MANAGE',
   'STATISTICS_READ',
   'USER_READ',
-  'ROLE_READ',
-  'PERMISSION_READ',
   'AUDIT_READ',
-  'SERVICE_CLIENT_MANAGE',
-  'NOTIFICATION_CATEGORY_READ',
   'NOTIFICATION_AUDIT_READ',
-  'NOTIFICATION_DEAD_LETTER_REPLAY',
 ] as const;
 
 export interface UserCreateRequest {
@@ -32,15 +27,10 @@ export interface UserPatchRequest {
   theme?: string;
   themeMode?: string;
   locale?: string;
-  timezone?: string;
 }
 
 export interface UpdateUserRolesRequest {
   roles: string[];
-}
-
-export interface UpdateUserPermissionsRequest {
-  permissions: string[];
 }
 
 export interface UpdateUserStatusRequest {
@@ -62,72 +52,4 @@ export interface Role {
   readonly id: string;
   readonly name: string;
   readonly description: string | null;
-  readonly system: boolean;
-  readonly permissions: string[];
-  readonly createdAt: string;
-  readonly updatedAt: string | null;
-}
-
-export interface RoleRequest {
-  name: string;
-  description?: string;
-  permissions?: string[];
-}
-
-export interface RoleListQuery {
-  page?: number;
-  size?: number;
-  sort?: string;
-  search?: string;
-  [key: string]: string | number | undefined;
-}
-
-export interface Permission {
-  readonly id: string;
-  readonly name: string;
-  readonly description: string | null;
-  readonly category: string | null;
-  readonly createdAt: string;
-  readonly updatedAt: string | null;
-}
-
-export interface PermissionRequest {
-  name: string;
-  description?: string;
-  category?: string;
-}
-
-export interface PermissionListQuery {
-  page?: number;
-  size?: number;
-  sort?: string;
-  search?: string;
-  [key: string]: string | number | undefined;
-}
-
-export interface ServiceClient {
-  readonly id: string;
-  readonly name: string;
-  readonly description: string | null;
-  readonly scopes: string[];
-  readonly active: boolean;
-  readonly lastUsedAt: string | null;
-  readonly createdAt: string;
-  readonly updatedAt: string | null;
-  readonly clientSecret: string | null;
-}
-
-export interface ServiceClientRequest {
-  name: string;
-  description?: string;
-  scopes: string[];
-  active?: boolean;
-}
-
-export interface ServiceClientListQuery {
-  page?: number;
-  size?: number;
-  sort?: string;
-  search?: string;
-  [key: string]: string | number | undefined;
 }

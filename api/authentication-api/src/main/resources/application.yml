@@ -1,0 +1,233 @@
+spring:
+  application:
+    name: authentication-api
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/nexo_authentication}
+    username: ${DB_USERNAME:nexo}
+    password: ${DB_PASSWORD:nexo}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      minimum-idle: 2
+      connection-timeout: 30000
+      max-lifetime: 1800000
+      pool-name: auth-hikari
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+        jdbc.batch_size: 25
+        order_inserts: true
+        order_updates: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3s
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29093}
+    security:
+      protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+
+
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: UTC
+
+  threads:
+    virtual:
+      enabled: true
+
+  task:
+    scheduling:
+      pool:
+        size: 2
+
+server:
+  port: ${SERVER_PORT:8090}
+  shutdown: graceful
+  # Only the reverse proxies listed in TRUSTED_PROXIES may set X-Forwarded-For; anybody else's header is
+  # ignored, so a client cannot fake its IP to dodge the rate limits or poison the audit trail.
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: ${TRUSTED_PROXIES:127[.]0[.]0[.]1|0:0:0:0:0:0:0:1}
+      remote-ip-header: x-forwarded-for
+      protocol-header: x-forwarded-proto
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 1024
+  error:
+    include-stacktrace: never
+    include-message: never
+
+nexo:
+  security:
+    jwt:
+      private-key: ${JWT_PRIVATE_KEY:}
+      issuer: ${JWT_ISSUER:nexo-authentication}
+      access-token-ttl: ${JWT_ACCESS_TTL:15m}
+      refresh-token-ttl: ${JWT_REFRESH_TTL:7d}
+      refresh-token-remember-me-ttl: ${JWT_REFRESH_REMEMBER_ME_TTL:30d}
+      service-token-ttl: ${JWT_SERVICE_TTL:30m}
+      # Only for local development: without JWT_PRIVATE_KEY the service refuses to start.
+      allow-ephemeral-key: false
+      # Public keys (PEM or base64) of previous signing keys, still accepted and published during a rotation.
+      previous-public-keys: ${JWT_PREVIOUS_PUBLIC_KEYS:}
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4300}
+      allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+      allowed-headers: "*"
+      exposed-headers: X-Request-Id
+      allow-credentials: true
+      max-age: 3600
+    password:
+      bcrypt-strength: ${BCRYPT_STRENGTH:12}
+      history-count: ${PASSWORD_HISTORY_COUNT:5}
+    lockout:
+      max-attempts: ${LOCKOUT_MAX_ATTEMPTS:5}
+      lock-duration: ${LOCKOUT_DURATION:15m}
+      attempt-window: ${LOCKOUT_WINDOW:15m}
+    require-email-verification: ${REQUIRE_EMAIL_VERIFICATION:true}
+    password-reset-token-ttl: 30m
+    email-verification-token-ttl: 24h
+    rate-limit:
+      enabled: ${RATE_LIMIT_ENABLED:true}
+      authentication-requests: ${RATE_LIMIT_AUTHENTICATION_REQUESTS:10}
+      authentication-window: ${RATE_LIMIT_AUTHENTICATION_WINDOW:1m}
+      general-requests: ${RATE_LIMIT_GENERAL_REQUESTS:100}
+      general-window: ${RATE_LIMIT_GENERAL_WINDOW:1m}
+    # When Redis cannot be reached, reject authenticated calls instead of skipping the revocation checks.
+    revocation-fail-closed: ${REVOCATION_FAIL_CLOSED:true}
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+  notifications:
+    enabled: ${NOTIFICATIONS_ENABLED:true}
+    commands-topic: ${NOTIFICATION_COMMANDS_TOPIC:nexo.notifications.commands}
+    relay-interval: ${NOTIFICATION_COMMANDS_RELAY_INTERVAL:5s}
+    relay-batch-size: ${NOTIFICATION_COMMANDS_RELAY_BATCH_SIZE:100}
+    relay-max-attempts: ${NOTIFICATION_COMMANDS_RELAY_MAX_ATTEMPTS:200}
+  monitoring:
+    username: ${MONITORING_USERNAME:prometheus}
+    password: ${MONITORING_PASSWORD:}
+  admin:
+    # Creates the first administrator on startup when it does not exist yet (requires a strong ADMIN_PASSWORD).
+    seed-enabled: ${ADMIN_SEED_ENABLED:false}
+    email: ${ADMIN_EMAIL:admin@nexo.local}
+    password: ${ADMIN_PASSWORD:}
+    first-name: ${ADMIN_FIRST_NAME:Nexo}
+    last-name: ${ADMIN_LAST_NAME:Admin}
+  events:
+    enabled: ${USER_EVENTS_ENABLED:true}
+    user-topic: ${USER_EVENTS_TOPIC:nexo.authentication.user-events}
+    relay-interval: ${USER_EVENTS_RELAY_INTERVAL:5s}
+    relay-batch-size: ${USER_EVENTS_RELAY_BATCH_SIZE:100}
+    relay-max-attempts: ${USER_EVENTS_RELAY_MAX_ATTEMPTS:200}
+    partitions: ${USER_EVENTS_PARTITIONS:3}
+    replicas: ${KAFKA_TOPIC_REPLICAS:1}
+  # Machine clients of the other services. Their secrets come from the environment and are synced on startup.
+  service-clients:
+    collector:
+      id: c0000000-0000-0000-0000-000000000001
+      name: nexo-collector
+      description: "Collector: collection plan and ingestion"
+      secret: ${COLLECTOR_SERVICE_CLIENT_SECRET:}
+      scopes: [TOPIC_PLAN_READ, SUBSCRIPTION_READ_UNRESTRICTED, CONTENT_INGEST, AI_ANALYZE]
+    content:
+      id: c0000000-0000-0000-0000-000000000002
+      name: nexo-content
+      description: "Content: analysis with the AI service"
+      secret: ${CONTENT_SERVICE_CLIENT_SECRET:}
+      scopes: [AI_ANALYZE]
+    delivery:
+      id: c0000000-0000-0000-0000-000000000003
+      name: nexo-delivery
+      description: "Delivery: subscriptions, topics and candidates"
+      secret: ${DELIVERY_SERVICE_CLIENT_SECRET:}
+      scopes: [TOPIC_PLAN_READ, SUBSCRIPTION_READ_UNRESTRICTED, CONTENT_CANDIDATE_READ, COLLECTION_REQUEST]
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: ${SWAGGER_ENABLED:false}
+    operations-sorter: alpha
+    tags-sorter: alpha
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db,redis
+  info:
+    git:
+      mode: simple
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+  otlp:
+    tracing:
+      endpoint: ${OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+      export:
+        enabled: ${TRACING_ENABLED:false}
+
+resilience4j:
+  retry:
+    instances:
+      google:
+        max-attempts: 3
+        wait-duration: 300ms
+        retry-exceptions:
+          - com.nexo.authentication.domain.exception.ServiceUnavailableException
+  circuitbreaker:
+    instances:
+      google:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 3s
+        slow-call-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        record-exceptions:
+          - com.nexo.authentication.domain.exception.ServiceUnavailableException
+        ignore-exceptions:
+          - com.nexo.authentication.domain.exception.InvalidTokenException
+
+logging:
+  level:
+    root: INFO
+    com.nexo: INFO

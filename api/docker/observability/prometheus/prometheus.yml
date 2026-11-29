@@ -73,6 +73,9 @@ scrape_configs:
 
   - job_name: ai
     metrics_path: /metrics
+    basic_auth:
+      username: prometheus
+      password: prometheus
     static_configs:
       - targets: ['nexo-ai-api:8096']
         labels:
@@ -80,6 +83,9 @@ scrape_configs:
 
   - job_name: collector
     metrics_path: /metrics
+    basic_auth:
+      username: prometheus
+      password: prometheus
     static_configs:
       - targets: ['nexo-collector-api:8097']
         labels:

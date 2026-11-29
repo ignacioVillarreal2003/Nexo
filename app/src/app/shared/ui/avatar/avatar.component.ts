@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-/** Colores que se pueden elegir para el avatar (la clave es lo que se guarda en la cuenta). */
 export const AVATAR_COLORS = {
   blue: '#0066cc',
   violet: '#6d4fd6',
@@ -28,8 +27,7 @@ export const AVATAR_COLOR_KEYS = Object.keys(AVATAR_COLORS) as AvatarColor[];
     '[style.font-size.px]': 'size() * 0.4',
   },
   styles: [
-    `
-      :host {
+    `      :host {
         display: inline-flex;
         border-radius: var(--radius-pill);
         overflow: hidden;
@@ -51,7 +49,6 @@ export const AVATAR_COLOR_KEYS = Object.keys(AVATAR_COLORS) as AvatarColor[];
 export class AvatarComponent {
   readonly name = input<string>('');
   readonly size = input<number>(32);
-  /** Color elegido por la persona; sin elegir, el azul de Nexo. */
   readonly color = input<string | null | undefined>(null);
 
   readonly background = computed(() => AVATAR_COLORS[this.color() as AvatarColor] ?? AVATAR_COLORS.blue);

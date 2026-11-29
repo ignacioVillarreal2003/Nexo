@@ -9,12 +9,6 @@ import { authenticationInterceptor } from './authentication.interceptor';
 
 const TOKEN = 'test-access-token';
 
-/**
- * Every Nexo API has to receive the bearer token. This is the file that gets
- * forgotten when a new service is added: the calls then go out anonymous and
- * come back 401, which surfaces in the UI as "the module does not load" rather
- * than as an auth error.
- */
 describe('authenticationInterceptor', () => {
   let http: HttpClient;
   let controller: HttpTestingController;
@@ -37,7 +31,6 @@ describe('authenticationInterceptor', () => {
     controller.verify();
   });
 
-  // Derived from the environment, so a new *ApiUrl automatically gets covered.
   const apiUrls = Object.entries(environment)
     .filter(([key, value]) => key.endsWith('ApiUrl') && typeof value === 'string' && value)
     .map(([key, value]) => [key, value as string] as const);

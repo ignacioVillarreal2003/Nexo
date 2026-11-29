@@ -1,0 +1,141 @@
+<app-page-header [title]="'admin.contents.review' | t" [subtitle]="item()?.sourceName ?? ''" [backLink]="contentsLink">
+  @if (item()) {
+    <app-button variant="secondary" icon="check" [loading]="saving() === 'SAVE'" [disabled]="!!saving()" (click)="save(null)">
+      {{ 'common.save' | t }}
+    </app-button>
+  }
+</app-page-header>
+
+@if (loading()) {
+  <div class="afp__loading">
+    @for (h of ['260px', '200px', '160px']; track $index) {
+      <app-skeleton [height]="h" radius="var(--radius-lg)"/>
+    }
+  </div>
+} @else if (notFound()) {
+  <app-empty-state icon="search" [title]="'admin.contents.notFound' | t">
+    <app-button variant="secondary" icon="arrow-left" [routerLink]="contentsLink">{{ 'common.back' | t }}</app-button>
+  </app-empty-state>
+} @else if (item(); as c) {
+  <form class="afp__main" [formGroup]="form" (ngSubmit)="save(null)">
+    <section class="afp-sec">
+      <header class="afp-sec__head">
+        <span class="afp-sec__icon"><app-icon name="file-text" [size]="18"/></span>
+        <div class="afp-sec__text">
+          <h2 class="afp-sec__title">{{ 'admin.contents.section.content' | t }}</h2>
+          <p class="afp-sec__hint">{{ 'admin.contents.section.contentHint' | t }}</p>
+        </div>
+        @if (c.editedByAdministrator) {
+          <app-badge tone="accent">{{ 'admin.contents.edited' | t }}</app-badge>
+        }
+      </header>
+      <div class="afp-sec__body">
+        <app-text-field formControlName="title" [label]="'admin.contents.fieldTitle' | t"/>
+        <app-textarea formControlName="summary" [rows]="5" [label]="'admin.contents.fieldSummary' | t"/>
+        <div class="afp__field">
+          <span class="afp__label">{{ 'admin.contents.originalTitle' | t }}</span>
+          <p class="afp__hint">{{ c.originalTitle }}</p>
+          <a class="afp__link" [href]="c.originalUrl" target="_blank" rel="noopener">
+            <app-icon name="link" [size]="14"/>{{ 'admin.contents.openOriginal' | t }}
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="afp-sec">
+      <header class="afp-sec__head">
+        <span class="afp-sec__icon"><app-icon name="sparkles" [size]="18"/></span>
+        <div class="afp-sec__text">
+          <h2 class="afp-sec__title">{{ 'admin.contents.section.analysis' | t }}</h2>
+          <p class="afp-sec__hint">{{ 'admin.contents.section.analysisHint' | t }}</p>
+        </div>
+      </header>
+      <div class="afp-sec__body">
+        <dl class="afp__facts">
+          <div class="afp__fact">
+            <dt>{{ 'admin.contents.col.quality' | t }}</dt>
+            <dd>{{ c.qualityScore === null ? '–' : (c.qualityScore | number: '1.2-2') }}</dd>
+          </div>
+          <div class="afp__fact">
+            <dt>{{ 'admin.contents.col.ai' | t }}</dt>
+            <dd>{{ c.aiMode ?? '–' }}</dd>
+          </div>
+          @if (c.similarity !== null) {
+            <div class="afp__fact">
+              <dt>{{ 'admin.contents.similarity' | t }}</dt>
+              <dd>{{ c.similarity | number: '1.2-2' }}</dd>
+            </div>
+          }
+          <div class="afp__fact">
+            <dt>{{ 'admin.contents.language' | t }}</dt>
+            <dd>{{ c.language ?? '–' }}</dd>
+          </div>
+          <div class="afp__fact">
+            <dt>{{ 'admin.contents.published' | t }}</dt>
+            <dd>{{ c.publicationDate ? (c.publicationDate | date: 'short') : '–' }}</dd>
+          </div>
+          <div class="afp__fact">
+            <dt>{{ 'admin.contents.col.collected' | t }}</dt>
+            <dd>{{ c.collectedAt | date: 'short' }}</dd>
+          </div>
+        </dl>
+        @if (c.keywords.length) {
+          <div class="afp__field">
+            <span class="afp__label">{{ 'admin.contents.keywords' | t }}</span>
+            <div class="afp__tags">
+              @for (k of c.keywords; track k) {
+                <app-badge>{{ k }}</app-badge>
+              }
+            </div>
+          </div>
+        }
+        @if (c.rejectionReason) {
+          <div class="afp__field">
+            <span class="afp__label">{{ 'admin.contents.reason' | t }}</span>
+            <p class="afp__hint afp__hint--danger">{{ c.rejectionReason }}</p>
+          </div>
+        }
+      </div>
+    </section>
+
+    @if (c.bodyExcerpt) {
+      <section class="afp-sec">
+        <header class="afp-sec__head">
+          <span class="afp-sec__icon"><app-icon name="book" [size]="18"/></span>
+          <div class="afp-sec__text">
+            <h2 class="afp-sec__title">{{ 'admin.contents.excerpt' | t }}</h2>
+            <p class="afp-sec__hint">{{ 'admin.contents.section.excerptHint' | t }}</p>
+          </div>
+        </header>
+        <div class="afp-sec__body">
+          <p class="afp__excerpt">{{ c.bodyExcerpt }}</p>
+        </div>
+      </section>
+    }
+
+    <section class="afp-sec">
+      <header class="afp-sec__head">
+        <span class="afp-sec__icon"><app-icon name="power" [size]="18"/></span>
+        <div class="afp-sec__text">
+          <h2 class="afp-sec__title">{{ 'admin.contents.status' | t }}</h2>
+          <p class="afp-sec__hint">{{ 'admin.contents.section.statusHint' | t }}</p>
+        </div>
+        <app-badge [tone]="tone(c.status)">{{ 'admin.contents.statusValue.' + c.status | t }}</app-badge>
+      </header>
+      <div class="afp-sec__body afp-sec__body--inline">
+        @if (c.status !== 'PUBLISHED') {
+          <app-button variant="secondary" icon="check-circle" [loading]="saving() === 'PUBLISHED'" [disabled]="!!saving()"
+                      (click)="save('PUBLISHED')">
+            {{ 'admin.contents.publish' | t }}
+          </app-button>
+        }
+        @if (c.status !== 'HIDDEN') {
+          <app-button variant="secondary" icon="eye-off" [loading]="saving() === 'HIDDEN'" [disabled]="!!saving()"
+                      (click)="save('HIDDEN')">
+            {{ 'admin.contents.hide' | t }}
+          </app-button>
+        }
+      </div>
+    </section>
+  </form>
+}

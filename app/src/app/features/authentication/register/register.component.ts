@@ -39,7 +39,6 @@ function matchPassword(group: AbstractControl) {
   styleUrl: '../auth-form.scss',
 })
 export class RegisterComponent {
-  /** El inicio de sesión con Google solo se ofrece si hay un Client ID configurado. */
   readonly googleEnabled = !!environment.googleClientId;
 
   private readonly fb = inject(FormBuilder);
@@ -85,18 +84,17 @@ export class RegisterComponent {
     this.loading.set(true);
     const {email, password} = this.form.getRawValue();
 
-    // Name is optional at registration; the user completes it later in profile.
     this.auth.register({email, password}).subscribe({
       next: () => {
-        // Auto-login only succeeds when email verification isn't required;
-        // otherwise show the "check your email" screen instead of bouncing
-        // the user to /login with no explanation.
         this.auth.login({email, password}).subscribe({
           next: () => this.router.navigateByUrl('/'),
           error: (err: AppError) => {
             this.loading.set(false);
             if (err.status === 403 && err.message === EMAIL_NOT_VERIFIED_MESSAGE) {
               this.registeredEmail.set(email);
+            } else if (err.status === 401) {
+              // The address already had an account (the API does not reveal it on purpose).
+              this.formError.set(this.i18n.translate('auth.register.maybeExisting'));
             } else {
               this.toast.error(err.message);
               this.router.navigate(['/authentication/login']);

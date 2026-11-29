@@ -1,0 +1,78 @@
+<app-page-header [title]="(id() ? 'admin.catalog.editCategory' : 'admin.catalog.newCategory') | t"
+                 [subtitle]="'admin.catalog.categorySubtitle' | t" [backLink]="catalogLink">
+  @if (!loading() && !notFound()) {
+    <app-button variant="secondary" icon="check" [loading]="saving()" (click)="save()">{{ 'common.save' | t }}</app-button>
+  }
+</app-page-header>
+
+@if (loading()) {
+  <div class="afp__loading">
+    @for (h of ['180px', '240px', '160px']; track $index) {
+      <app-skeleton [height]="h" radius="var(--radius-lg)"/>
+    }
+  </div>
+} @else if (notFound()) {
+  <app-empty-state icon="search" [title]="'admin.catalog.notFound' | t">
+    <app-button variant="secondary" icon="arrow-left" [routerLink]="catalogLink">{{ 'common.back' | t }}</app-button>
+  </app-empty-state>
+} @else {
+  <form class="afp" [formGroup]="form" (ngSubmit)="save()">
+    <div class="afp__main">
+      <section class="afp-sec">
+        <header class="afp-sec__head">
+          <span class="afp-sec__icon"><app-icon name="info" [size]="18"/></span>
+          <div class="afp-sec__text">
+            <h2 class="afp-sec__title">{{ 'admin.catalog.section.general' | t }}</h2>
+            <p class="afp-sec__hint">{{ 'admin.catalog.section.categoryHint' | t }}</p>
+          </div>
+        </header>
+        <div class="afp-sec__body">
+          <app-text-field formControlName="name" [label]="'admin.catalog.field.name' | t" required
+                          [placeholder]="'admin.catalog.placeholder.categoryName' | t"
+                          [invalid]="form.controls.name.touched && form.controls.name.invalid"/>
+          <app-textarea formControlName="description" [rows]="3" [label]="'admin.catalog.field.description' | t"
+                        [placeholder]="'admin.catalog.placeholder.categoryDescription' | t"/>
+        </div>
+      </section>
+
+      <section class="afp-sec">
+        <header class="afp-sec__head">
+          <span class="afp-sec__icon"><app-icon name="image" [size]="18"/></span>
+          <div class="afp-sec__text">
+            <h2 class="afp-sec__title">{{ 'admin.catalog.field.icon' | t }}</h2>
+            <p class="afp-sec__hint">{{ 'admin.catalog.field.iconHint' | t }}</p>
+          </div>
+        </header>
+        <div class="afp-sec__body">
+          <div class="afp__icons" role="radiogroup" [attr.aria-label]="'admin.catalog.field.icon' | t">
+            @for (icon of icons; track icon) {
+              <button type="button" class="afp__icon-option" role="radio"
+                      [class.afp__icon-option--active]="value().icon === icon" [attr.aria-checked]="value().icon === icon"
+                      [attr.aria-label]="icon.slice(4)" (click)="selectIcon(icon)">
+                <app-topic-badge [icon]="icon" [size]="40"/>
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+
+      @if (category(); as c) {
+        <section class="afp-sec">
+          <header class="afp-sec__head">
+            <span class="afp-sec__icon"><app-icon name="power" [size]="18"/></span>
+            <div class="afp-sec__text">
+              <h2 class="afp-sec__title">{{ 'admin.catalog.col.status' | t }}</h2>
+              <p class="afp-sec__hint">{{ 'admin.catalog.statusHint' | t }}</p>
+            </div>
+            <app-badge [tone]="tone(c.status)">{{ 'admin.catalog.status.' + c.status | t }}</app-badge>
+          </header>
+          <div class="afp-sec__body afp-sec__body--inline">
+            <app-button variant="secondary" icon="power" [loading]="toggling()" (click)="toggleStatus()">
+              {{ (c.status === 'ACTIVE' ? 'admin.catalog.deactivateCategory' : 'admin.catalog.activateCategory') | t }}
+            </app-button>
+          </div>
+        </section>
+      }
+    </div>
+  </form>
+}

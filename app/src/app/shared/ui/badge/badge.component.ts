@@ -11,8 +11,7 @@ export type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
     '[class]': '"badge--" + tone()',
   },
   styles: [
-    `
-      @use 'mixins' as *;
+    `      @use 'mixins' as *;
 
       :host {
         display: inline-flex;

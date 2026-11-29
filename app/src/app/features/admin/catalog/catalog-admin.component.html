@@ -1,59 +1,81 @@
-<app-page-header [title]="'admin.catalog.title' | t"
-                 [subtitle]="'admin.catalog.subtitle' | t: {topics: topics().length, categories: categories().length}">
-  <app-button variant="secondary" icon="folder" (click)="editCategory(null)">{{ 'admin.catalog.newCategory' | t }}</app-button>
-  <app-button icon="plus" (click)="editTopic(null)">{{ 'admin.catalog.newTopic' | t }}</app-button>
+<app-page-header [title]="'admin.catalog.title' | t">
+  <app-button variant="secondary" icon="folder-plus" routerLink="/admin/catalog/categories/new">{{ 'admin.catalog.newCategory' | t }}</app-button>
+  <app-button variant="secondary" icon="tag-plus" routerLink="/admin/catalog/topics/new">{{ 'admin.catalog.newTopic' | t }}</app-button>
 </app-page-header>
 
 @if (loading()) {
-  <div class="cat__loading"><app-spinner/></div>
-}
-
-@for (c of categories(); track c.id) {
-  <section class="cat__section">
-    <header class="cat__head">
-      <app-icon [name]="icon(c.icon)" [size]="18" class="cat__icon"/>
-      <h2 class="cat__title">{{ c.name }}</h2>
-      <app-badge [tone]="tone(c.status)">{{ 'admin.catalog.status.' + c.status | t }}</app-badge>
-      <span class="cat__spacer"></span>
-      <app-button variant="text" size="sm" (click)="toggleCategory(c)">
-        {{ (c.status === 'ACTIVE' ? 'admin.catalog.deactivate' : 'admin.catalog.activate') | t }}
-      </app-button>
-      <app-button variant="text" size="sm" (click)="editCategory(c)">{{ 'common.edit' | t }}</app-button>
-    </header>
-    <app-card flush>
-      <div class="ntab-wrap">
-        <table class="ntab">
-          <thead>
-            <tr>
-              <th>{{ 'admin.catalog.col.topic' | t }}</th>
-              <th>{{ 'admin.catalog.col.keywords' | t }}</th>
-              <th class="ntab__num">{{ 'admin.catalog.col.sources' | t }}</th>
-              <th class="ntab__num">{{ 'admin.catalog.col.relevance' | t }}</th>
-              <th>{{ 'admin.catalog.col.status' | t }}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (d of topicsOf(c.id); track d.topic.id) {
-              <tr>
-                <td><strong>{{ d.topic.name }}</strong></td>
-                <td class="ntab__muted cat__keywords">{{ d.topic.keywords.join(', ') }}</td>
-                <td class="ntab__num">{{ d.sourceIds.length }}</td>
-                <td class="ntab__num">{{ d.minimumRelevance }}</td>
-                <td><app-badge [tone]="tone(d.topic.status)">{{ 'admin.catalog.status.' + d.topic.status | t }}</app-badge></td>
-                <td class="ntab__actions">
-                  <app-button variant="text" size="sm" (click)="toggleTopic(d)">
-                    {{ (d.topic.status === 'ACTIVE' ? 'admin.catalog.deactivate' : 'admin.catalog.activate') | t }}
-                  </app-button>
-                  <app-button variant="secondary" size="sm" (click)="editTopic(d)">{{ 'common.edit' | t }}</app-button>
-                </td>
-              </tr>
-            } @empty {
-              <tr><td colspan="6" class="ntab__muted">{{ 'admin.catalog.noTopics' | t }}</td></tr>
+  <div class="cat__list">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <app-skeleton height="76px" radius="var(--radius-lg)"/>
+    }
+  </div>
+} @else if (categories().length === 0) {
+  <app-empty-state icon="grid" [title]="'admin.catalog.emptyTitle' | t" [description]="'admin.catalog.emptyDescription' | t">
+    <app-button variant="secondary" icon="folder-plus" routerLink="/admin/catalog/categories/new">
+      {{ 'admin.catalog.newCategory' | t }}
+    </app-button>
+  </app-empty-state>
+} @else {
+  <div class="cat__list">
+    @for (c of categories(); track c.id) {
+      @let open = isExpanded(c.id);
+      <section class="cat" [class.cat--open]="open" [class.cat--inactive]="c.status !== 'ACTIVE'">
+        <button type="button" class="cat__head" [attr.aria-expanded]="open" [attr.aria-controls]="'cat-' + c.id"
+                (click)="toggleExpanded(c.id)">
+          <app-topic-badge [icon]="c.icon" [size]="40"/>
+          <span class="cat__text">
+            <span class="cat__name">{{ c.name }}</span>
+            @if (c.description) {
+              <span class="cat__desc">{{ c.description }}</span>
             }
-          </tbody>
-        </table>
-      </div>
-    </app-card>
-  </section>
+          </span>
+          @if (c.status !== 'ACTIVE') {
+            <app-badge [tone]="tone(c.status)">{{ 'admin.catalog.status.' + c.status | t }}</app-badge>
+          }
+          <span class="cat__chevron" aria-hidden="true"><app-icon name="chevron-down" [size]="18"/></span>
+        </button>
+
+        @if (open) {
+          <div class="cat__body" [id]="'cat-' + c.id" role="region">
+            <div class="ctab">
+              <div class="ctab__head" aria-hidden="true">
+                <span>{{ 'admin.catalog.col.topic' | t }}</span>
+                <span class="ctab__center ctab__c-status">{{ 'admin.catalog.col.status' | t }}</span>
+                <span>{{ 'admin.catalog.col.actions' | t }}</span>
+              </div>
+              @for (d of topicsOf(c.id); track d.topic.id) {
+                <div class="ctab__row" [class.ctab__row--inactive]="d.topic.status !== 'ACTIVE'" tabindex="0" role="button"
+                     (click)="editTopic(d)" (keydown.enter)="editTopic(d)">
+                  <span class="ctab__text">
+                    <span class="ctab__name">{{ d.topic.name }}</span>
+                    @if (d.topic.description) {
+                      <span class="ctab__desc">{{ d.topic.description }}</span>
+                    }
+                  </span>
+                  <span class="ctab__center ctab__c-status">
+                    <app-badge [tone]="tone(d.topic.status)">{{ 'admin.catalog.status.' + d.topic.status | t }}</app-badge>
+                  </span>
+                  <span class="ctab__actions">
+                    <app-button variant="secondary" size="sm" icon="edit" (click)="$event.stopPropagation(); editTopic(d)">
+                      {{ 'common.edit' | t }}
+                    </app-button>
+                  </span>
+                </div>
+              } @empty {
+                <div class="ctab__empty">{{ 'admin.catalog.noTopics' | t }}</div>
+              }
+            </div>
+
+            <a class="cat__footer" [routerLink]="['/admin/catalog/categories', c.id]">
+              <span class="cat__footer-label">{{ 'admin.catalog.categoryActions' | t }}</span>
+              <span class="cat__footer-action">
+                <app-icon name="edit" [size]="16"/>
+                {{ 'admin.catalog.editCategory' | t }}
+              </span>
+            </a>
+          </div>
+        }
+      </section>
+    }
+  </div>
 }
