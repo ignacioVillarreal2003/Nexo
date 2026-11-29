@@ -26,7 +26,7 @@ public record TopicRequest(
         @DecimalMin("0.0") @DecimalMax("1.0") BigDecimal minimumRelevance,
         @Min(1) @Max(200) Integer maximumItemsPerRun,
         @Size(max = 200) String arxivCategories,
-        List<UUID> sourceIds,
+        @Size(max = 200) List<@NotNull UUID> sourceIds,
         TopicKind kind,
         @Pattern(regexp = "^$|[A-Za-z]{2}", message = "Country code must have two letters (ISO 3166-1)") String countryCode) {
 }

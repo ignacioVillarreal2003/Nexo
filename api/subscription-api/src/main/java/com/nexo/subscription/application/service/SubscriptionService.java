@@ -68,10 +68,8 @@ public class SubscriptionService {
         if (topic == null) {
             throw new ResourceNotFoundException("Topic", topicId);
         }
-        Subscription subscription = subscriptionRepository.findByUserIdAndTopicId(user.id(), topicId)
-                .orElseGet(() -> Subscription.create(user.id(), topicId));
-        subscription.activate();
-        Subscription saved = subscriptionRepository.save(subscription);
+        subscriptionRepository.activate(user.id(), topicId);
+        Subscription saved = subscriptionRepository.findByUserIdAndTopicId(user.id(), topicId).orElseThrow();
         auditService.record(user.id(), user.email(), SUBSCRIBED, "Topic", topicId.toString(),
                 AuditLog.Result.SUCCESS, null);
         return toResponse(saved, topic);
@@ -152,7 +150,7 @@ public class SubscriptionService {
 
     @Transactional(readOnly = true)
     public SubscriptionStatisticsResponse statistics() {
-        Map<UUID, TopicSummary> topics = topicCatalogClient.publishedTopics();
+        Map<UUID, TopicSummary> topics = topicsOrNone();
         List<TopicSubscribersResponse> top = subscribedTopics().stream().limit(10)
                 .map(t -> new TopicSubscribersResponse(t.topicId(),
                         topics.containsKey(t.topicId()) ? topics.get(t.topicId()).name() : null, t.subscribers()))

@@ -30,7 +30,12 @@ put COLLECTOR_SERVICE_CLIENT_SECRET "$(secret)"
 put CONTENT_SERVICE_CLIENT_SECRET "$(secret)"
 put DELIVERY_SERVICE_CLIENT_SECRET "$(secret)"
 put KAFKA_CLUSTER_ID "$(openssl rand -base64 16 | tr '+/' '-_' | tr -d '=')"
-put JWT_PRIVATE_KEY "$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -outform DER 2>/dev/null | base64 | tr -d '\n')"
+# PKCS#8 explícito: según la versión, openssl genpkey escribe la clave en DER como PKCS#1.
+jwt_key() {
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 2>/dev/null \
+    | openssl pkcs8 -topk8 -nocrypt -outform DER | base64 | tr -d '\n'
+}
+put JWT_PRIVATE_KEY "$(jwt_key)"
 put ADMIN_EMAIL "$admin_email"
 put EMAIL_FROM "$admin_email"
 put ADMIN_PASSWORD "Nx-$(openssl rand -hex 12)-7!"

@@ -25,6 +25,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -95,6 +97,36 @@ class TopicApiIT {
         mockMvc.perform(post("/api/v1/administration/sources").with(as("TOPIC_MANAGE"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"x\",\"type\":\"RSS\",\"url\":\"file:///etc/passwd\",\"maxItems\":5}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("editing a topic keeps the fields the editor does not send, and long names still save")
+    void editingKeepsWhatIsNotSent() throws Exception {
+        String id = jdbc.queryForObject("select id::text from topics where slug = 'pais-argentina'", String.class);
+        String category = jdbc.queryForObject("select category_id::text from topics where id = ?::uuid",
+                String.class, id);
+        jdbc.update("update topics set image_url = 'https://img.example/ar.png' where id = ?::uuid", id);
+
+        mockMvc.perform(put("/api/v1/administration/topics/" + id).with(as("TOPIC_MANAGE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"categoryId\":\"" + category + "\",\"name\":\"Argentina\",\"slug\":\"pais-argentina\","
+                                + "\"description\":\"Lo más importante\",\"keywords\":[\"Argentina\"]}"))
+                .andExpect(status().isOk());
+
+        assertThat(jdbc.queryForObject("select country_code from topics where id = ?::uuid", String.class, id))
+                .isEqualTo("AR");
+        assertThat(jdbc.queryForObject("select image_url from topics where id = ?::uuid", String.class, id))
+                .isEqualTo("https://img.example/ar.png");
+
+        mockMvc.perform(post("/api/v1/administration/topics").with(as("TOPIC_MANAGE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"categoryId\":\"" + category + "\",\"name\":\"" + "Tema largo ".repeat(10).trim() + "\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.topic.slug").value(org.hamcrest.Matchers.hasLength(80)));
+        mockMvc.perform(post("/api/v1/administration/topics").with(as("TOPIC_MANAGE"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"categoryId\":\"" + category + "\",\"name\":\"x\",\"sourceIds\":[null]}"))
                 .andExpect(status().isBadRequest());
     }
 

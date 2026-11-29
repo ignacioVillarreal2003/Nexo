@@ -32,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -105,6 +106,22 @@ class SubscriptionApiIT {
         mockMvc.perform(get("/api/v1/delivery-plans/" + ana)
                         .with(as(UUID.randomUUID(), "SUBSCRIPTION_READ_UNRESTRICTED")))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("following twice keeps one active subscription, and unfollowing then following reactivates it")
+    void followingIsIdempotent() throws Exception {
+        UUID ana = UUID.randomUUID();
+        follow(ana);
+        follow(ana);
+        mockMvc.perform(delete("/api/v1/subscriptions/" + TOPIC).with(as(ana))).andExpect(status().isOk());
+        follow(ana);
+
+        assertThat(jdbc.queryForObject("select count(*) from subscriptions where user_id = ? and status = 'ACTIVE'",
+                Integer.class, ana)).isEqualTo(1);
+        mockMvc.perform(put("/api/v1/delivery-settings").with(as(ana)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"timezone\":\"UTC\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

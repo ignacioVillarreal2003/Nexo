@@ -29,6 +29,14 @@ x-java-env: &java-env
   MONITORING_PASSWORD: ${MONITORING_PASSWORD:?}
   TRACING_ENABLED: "false"
 
+x-java-health: &java-health
+  # Seis JVM arrancando a la vez en un servidor chico tardan unos minutos: hasta entonces no cuenta como caída.
+  test: ["CMD-SHELL", "wget -qO- http://localhost:$${SERVER_PORT}/actuator/health/liveness || exit 1"]
+  interval: 15s
+  timeout: 5s
+  retries: 5
+  start_period: 300s
+
 x-redis-env: &redis-env
   REDIS_HOST: redis
   REDIS_PORT: "6379"
@@ -128,7 +136,9 @@ services:
   authentication-api:
     <<: *service
     build: ../../authentication-api
+    healthcheck: *java-health
     environment:
+      SERVER_PORT: "8090"
       <<: [*java-env, *redis-env]
       DB_URL: jdbc:postgresql://postgres:5432/nexo_authentication
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?}
@@ -153,7 +163,9 @@ services:
   notification-api:
     <<: *service
     build: ../../notification-api
+    healthcheck: *java-health
     environment:
+      SERVER_PORT: "8091"
       <<: [*java-env, *redis-env]
       DB_URL: jdbc:postgresql://postgres:5432/nexo_notification
       FRONTEND_BASE_URL: ${PUBLIC_URL:?}
@@ -173,7 +185,9 @@ services:
   topic-api:
     <<: *service
     build: ../../topic-api
+    healthcheck: *java-health
     environment:
+      SERVER_PORT: "8092"
       <<: [*java-env, *redis-env]
       DB_URL: jdbc:postgresql://postgres:5432/nexo_topic
     depends_on:
@@ -186,7 +200,9 @@ services:
   subscription-api:
     <<: *service
     build: ../../subscription-api
+    healthcheck: *java-health
     environment:
+      SERVER_PORT: "8093"
       <<: *java-env
       DB_URL: jdbc:postgresql://postgres:5432/nexo_subscription
       TOPIC_SERVICE_BASE_URL: http://topic-api:8092
@@ -201,7 +217,9 @@ services:
   content-api:
     <<: *service
     build: ../../content-api
+    healthcheck: *java-health
     environment:
+      SERVER_PORT: "8094"
       <<: *java-env
       DB_URL: jdbc:postgresql://postgres:5432/nexo_content
       AUTHENTICATION_SERVICE_BASE_URL: http://authentication-api:8090
@@ -218,7 +236,9 @@ services:
   delivery-api:
     <<: *service
     build: ../../delivery-api
+    healthcheck: *java-health
     environment:
+      SERVER_PORT: "8095"
       <<: *java-env
       DB_URL: jdbc:postgresql://postgres:5432/nexo_delivery
       AUTHENTICATION_SERVICE_BASE_URL: http://authentication-api:8090

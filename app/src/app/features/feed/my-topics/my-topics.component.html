@@ -35,7 +35,7 @@
       <div class="mtt__row">
         <span class="mtt__name-cell">
           <app-topic-badge [icon]="s.topicIcon" [size]="44"/>
-          <span class="mtt__name">{{ s.topicName }}</span>
+          <span class="mtt__name">{{ s.topicName ?? ('feed.topics.unavailable' | t) }}</span>
         </span>
         <span class="mtt__muted mtt__c-category">{{ s.categoryName }}</span>
         <span class="mtt__muted mtt__c-since">{{ s.subscribedAt | date: 'd MMM y' }}</span>

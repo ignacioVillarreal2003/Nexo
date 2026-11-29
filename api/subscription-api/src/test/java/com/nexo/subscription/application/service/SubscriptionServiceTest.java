@@ -53,24 +53,23 @@ class SubscriptionServiceTest {
 
     @Test
     void aNewSubscriptionCarriesTheTopicNames() {
-        when(subscriptions.findByUserIdAndTopicId(USER.id(), TOPIC)).thenReturn(Optional.empty());
+        when(subscriptions.findByUserIdAndTopicId(USER.id(), TOPIC))
+                .thenReturn(Optional.of(Subscription.create(USER.id(), TOPIC)));
 
         SubscriptionResponse response = service.subscribe(USER, TOPIC);
 
+        verify(subscriptions).activate(USER.id(), TOPIC);
         assertThat(response.topicName()).isEqualTo("Ciberseguridad");
         assertThat(response.topicSlug()).isEqualTo("ciberseguridad");
     }
 
     @Test
-    void followingAgainReactivatesTheCancelledSubscriptionInsteadOfDuplicatingIt() {
-        Subscription cancelled = Subscription.create(USER.id(), TOPIC);
-        cancelled.cancel();
-        when(subscriptions.findByUserIdAndTopicId(USER.id(), TOPIC)).thenReturn(Optional.of(cancelled));
+    void statisticsAreServedWhileTheCatalogIsDown() {
+        when(catalog.publishedTopics()).thenThrow(new IllegalStateException("topic service down"));
+        when(subscriptions.countByTopic(any())).thenReturn(List.<Object[]>of(new Object[]{TOPIC, 3L}));
 
-        service.subscribe(USER, TOPIC);
-
-        assertThat(cancelled.isActive()).isTrue();
-        verify(subscriptions).save(cancelled);
+        assertThat(service.statistics().topTopics()).singleElement()
+                .satisfies(top -> assertThat(top.topicName()).isNull());
     }
 
     @Test
@@ -78,7 +77,7 @@ class SubscriptionServiceTest {
         UUID unknown = UUID.randomUUID();
 
         assertThatThrownBy(() -> service.subscribe(USER, unknown)).isInstanceOf(ResourceNotFoundException.class);
-        verify(subscriptions, never()).save(any());
+        verify(subscriptions, never()).activate(any(), any());
     }
 
     @Test

@@ -56,7 +56,6 @@ spring:
 server:
   port: ${SERVER_PORT:8092}
   shutdown: graceful
-  # Only the reverse proxies in TRUSTED_PROXIES may set X-Forwarded-For.
   forward-headers-strategy: native
   tomcat:
     remoteip:

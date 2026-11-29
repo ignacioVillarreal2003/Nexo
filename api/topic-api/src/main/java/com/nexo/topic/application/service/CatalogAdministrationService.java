@@ -44,6 +44,8 @@ public class CatalogAdministrationService {
     public static final String SOURCE_SAVED = "SOURCE_SAVED";
     public static final String SOURCE_STATUS_CHANGED = "SOURCE_STATUS_CHANGED";
 
+    private static final int MAXIMUM_SLUG_LENGTH = 80;
+
     private final CategoryRepository categoryRepository;
     private final TopicRepository topicRepository;
     private final SourceRepository sourceRepository;
@@ -72,7 +74,7 @@ public class CatalogAdministrationService {
                     throw new ConflictException("A category with slug '" + slug + "' already exists");
                 });
         category.update(slug, request.name().trim(), request.description(), blankToNull(request.icon()),
-                blankToNull(request.imageUrl()), request.sortOrder());
+                keepUnlessSent(request.imageUrl(), category.getImageUrl()), request.sortOrder());
         Category saved = categoryRepository.save(category);
         audit(actor, CATEGORY_SAVED, "Category", saved.getId(), "slug", slug);
         return catalogMapper.toResponse(saved);
@@ -114,12 +116,13 @@ public class CatalogAdministrationService {
         List<String> keywords = request.keywords() == null ? List.of()
                 : request.keywords().stream().map(String::trim).distinct().toList();
         topic.update(category, slug, request.name().trim(), request.description(), blankToNull(request.icon()),
-                blankToNull(request.imageUrl()), keywords);
+                keepUnlessSent(request.imageUrl(), topic.getImageUrl()), keywords);
         topic.configureSearch(blankToNull(request.searchQuery()),
                 request.minimumRelevance() != null ? request.minimumRelevance() : topic.getMinimumRelevance(),
                 request.maximumItemsPerRun() != null ? request.maximumItemsPerRun() : topic.getMaximumItemsPerRun(),
                 blankToNull(request.arxivCategories()));
-        topic.classify(request.kind() != null ? request.kind() : topic.getKind(), request.countryCode());
+        topic.classify(request.kind() != null ? request.kind() : topic.getKind(),
+                request.countryCode() != null ? request.countryCode() : topic.getCountryCode());
         if (request.sourceIds() != null) {
             List<Source> sources = sourceRepository.findAllById(request.sourceIds());
             if (sources.size() != request.sourceIds().stream().distinct().count()) {
@@ -186,10 +189,22 @@ public class CatalogAdministrationService {
 
     private static String slugOf(String slug, String name) {
         String value = Slugs.slugify(slug == null || slug.isBlank() ? name : slug);
+        // Names can be longer than the slug column: the slug keeps the beginning, without a dangling dash.
+        if (value.length() > MAXIMUM_SLUG_LENGTH) {
+            value = value.substring(0, MAXIMUM_SLUG_LENGTH).replaceAll("-+$", "");
+        }
         if (value.isEmpty()) {
             throw new BadRequestException("The slug cannot be empty");
         }
         return value;
+    }
+
+    /**
+     * The editors do not send every field: one that is missing keeps what is stored, and only an empty value
+     * clears it.
+     */
+    private static String keepUnlessSent(String sent, String stored) {
+        return sent == null ? stored : blankToNull(sent);
     }
 
     private static String blankToNull(String value) {

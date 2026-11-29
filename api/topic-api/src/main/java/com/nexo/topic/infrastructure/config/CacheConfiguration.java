@@ -37,8 +37,11 @@ public class CacheConfiguration implements CachingConfigurer {
                 .prefixCacheNameWith(CacheNames.CACHE_PREFIX)
                 .serializeValuesWith(SerializationPair.fromSerializer(cacheValueSerializer()))
                 .disableCachingNullValues();
+        // Transaction aware: an edit evicts the catalog only once committed, so a read in between cannot cache
+        // the previous version again.
         return RedisCacheManager.builder(connectionFactory)
                 .cacheDefaults(defaults)
+                .transactionAware()
                 .build();
     }
 
