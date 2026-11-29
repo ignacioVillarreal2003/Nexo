@@ -1,5 +1,6 @@
 package com.nexo.notification.application.service;
 
+import com.nexo.notification.domain.exception.BadRequestException;
 import com.nexo.notification.domain.util.RequestContext;
 import com.nexo.notification.application.mapper.AuditLogMapper;
 import com.nexo.notification.domain.dto.response.AuditLogResponse;
@@ -26,6 +27,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 public class AuditService {
+
+    private static final java.util.Set<String> SORTABLE =
+            java.util.Set.of("createdAt", "action", "resourceType", "userId", "result");
 
     public static final String READ_OTHER_INBOX = "READ_OTHER_INBOX";
     public static final String READ_OTHER_PREFERENCES = "READ_OTHER_PREFERENCES";
@@ -78,6 +82,12 @@ public class AuditService {
     }
 
     private Pageable withDefaultSort(Pageable pageable) {
+        for (Sort.Order order : pageable.getSort()) {
+            if (!SORTABLE.contains(order.getProperty())) {
+                throw new BadRequestException("The audit log cannot be sorted by '%s'; sortable fields are %s"
+                        .formatted(order.getProperty(), SORTABLE));
+            }
+        }
         return pageable.getSort().isSorted()
                 ? pageable
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),

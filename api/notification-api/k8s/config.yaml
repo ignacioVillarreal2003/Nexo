@@ -47,6 +47,8 @@ stringData:
   DB_USERNAME: replace-me
   DB_PASSWORD: replace-me
   REDIS_PASSWORD: replace-me
+  # Required by the prod profile; Prometheus scrapes /actuator/prometheus with it.
+  MONITORING_PASSWORD: replace-me
   MAIL_USERNAME: replace-me
   MAIL_PASSWORD: replace-me
   SPRING_KAFKA_PROPERTIES_SASL_MECHANISM: SCRAM-SHA-512

@@ -147,6 +147,18 @@ class NotificationPlatformIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @Order(5)
+    void theAuditLogRejectsUnknownSortFields() {
+        HttpHeaders headers = bearerHeaders(token(List.of("ADMIN"), List.of("NOTIFICATION_AUDIT_READ")));
+        ResponseEntity<String> bad = restTemplate.exchange(url("/api/v1/audit-log?sort=password"),
+                HttpMethod.GET, new HttpEntity<>(null, headers), String.class);
+        assertThat(bad.getStatusCode().value()).isEqualTo(400);
+        ResponseEntity<String> good = restTemplate.exchange(url("/api/v1/audit-log?sort=createdAt,desc"),
+                HttpMethod.GET, new HttpEntity<>(null, headers), String.class);
+        assertThat(good.getStatusCode().value()).isEqualTo(200);
+    }
+
+    @Test
     @Order(6)
     void onlyPrivilegedCallersCanViewAnotherUsersInbox() {
         ResponseEntity<String> denied = restTemplate.exchange(
